@@ -1,0 +1,202 @@
+name: stayflow
+
+x-service-env: &service-env
+  DB_HOST: sqlserver
+  DB_PORT: "1433"
+  DB_USER: sa
+  DB_PASSWORD: ${MSSQL_SA_PASSWORD:-StayFlow_Sql123!}
+  JWT_SECRET: ${JWT_SECRET:-stayflow-dev-jwt-secret-change-me-32-bytes}
+  JWT_TTL: ${JWT_TTL:-24h}
+  INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-stayflow-dev-internal-token-change-me}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+x-sqlserver-dependency: &sqlserver-dependency
+  sqlserver:
+    condition: service_healthy
+
+x-service-healthcheck: &service-healthcheck
+  interval: 5s
+  timeout: 3s
+  retries: 12
+  start_period: 5s
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-StayFlow_Sql123!}
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+    ports:
+      - "${MSSQL_PORT:-1433}:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -b -Q \"SELECT 1\" >/dev/null 2>&1 || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -b -Q \"SELECT 1\" >/dev/null 2>&1",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  identity:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: identity
+      target: runtime
+    environment:
+      <<: *service-env
+      DB_NAME: stayflow_identity
+      PORT: "8081"
+    expose:
+      - "8081"
+    depends_on: *sqlserver-dependency
+    healthcheck:
+      <<: *service-healthcheck
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${PORT}/healthz"]
+
+  catalog:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: catalog
+      target: runtime
+    environment:
+      <<: *service-env
+      DB_NAME: stayflow_catalog
+      PORT: "8082"
+      BOOKINGS_URL: http://bookings:8083
+    expose:
+      - "8082"
+    depends_on: *sqlserver-dependency
+    healthcheck:
+      <<: *service-healthcheck
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${PORT}/healthz"]
+
+  bookings:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: bookings
+      target: runtime
+    environment:
+      <<: *service-env
+      DB_NAME: stayflow_bookings
+      PORT: "8083"
+      CATALOG_URL: http://catalog:8082
+      SUPPORT_URL: http://support:8086
+      PAYMENTS_URL: http://payments:8084
+      BOOKING_HOLD_MINUTES: ${BOOKING_HOLD_MINUTES:-15}
+      EXPIRY_SWEEP_INTERVAL: ${EXPIRY_SWEEP_INTERVAL:-5s}
+    expose:
+      - "8083"
+    depends_on: *sqlserver-dependency
+    healthcheck:
+      <<: *service-healthcheck
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${PORT}/healthz"]
+
+  payments:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: payments
+      target: runtime
+    environment:
+      <<: *service-env
+      DB_NAME: stayflow_payments
+      PORT: "8084"
+      BOOKINGS_URL: http://bookings:8083
+      PROVIDER_URL: http://mock-provider:8085
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-stayflow-dev-webhook-secret-change-me}
+      DEMO_PAYMENTS_ENABLED: ${DEMO_PAYMENTS_ENABLED:-true}
+    expose:
+      - "8084"
+    depends_on: *sqlserver-dependency
+    healthcheck:
+      <<: *service-healthcheck
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${PORT}/healthz"]
+
+  support:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: support
+      target: runtime
+    environment:
+      <<: *service-env
+      DB_NAME: stayflow_support
+      PORT: "8086"
+      BOOKINGS_URL: http://bookings:8083
+      IDENTITY_URL: http://identity:8081
+    expose:
+      - "8086"
+    depends_on: *sqlserver-dependency
+    healthcheck:
+      <<: *service-healthcheck
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${PORT}/healthz"]
+
+  mock-provider:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: mockprovider
+      target: runtime
+    environment:
+      PORT: "8085"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-stayflow-dev-webhook-secret-change-me}
+      PROVIDER_WEBHOOK_URL: http://payments:8084/webhooks/payments
+    expose:
+      - "8085"
+    healthcheck:
+      <<: *service-healthcheck
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${PORT}/healthz"]
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: gateway
+      target: gateway
+    environment:
+      PORT: "8080"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      IDENTITY_URL: http://identity:8081
+      CATALOG_URL: http://catalog:8082
+      BOOKINGS_URL: http://bookings:8083
+      PAYMENTS_URL: http://payments:8084
+      SUPPORT_URL: http://support:8086
+      WEB_DIR: /app/web
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      identity:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+      bookings:
+        condition: service_healthy
+      payments:
+        condition: service_healthy
+      support:
+        condition: service_healthy
+      mock-provider:
+        condition: service_healthy
+    healthcheck:
+      <<: *service-healthcheck
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${PORT}/healthz"]
+
+volumes:
+  mssql_data:
