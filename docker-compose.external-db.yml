@@ -1,0 +1,30 @@
+x-external-db: &external-db
+  DB_EXTERNAL: "true"
+  DB_HOST: ${STAYFLOW_SQL_HOST:-93.180.33.27}
+  DB_PORT: ${STAYFLOW_SQL_PORT:-1433}
+  DB_NAME: ${STAYFLOW_SQL_DATABASE:-PL_26_4}
+  DB_USER: ${STAYFLOW_SQL_USER:?Set STAYFLOW_SQL_USER}
+  DB_PASSWORD: ${STAYFLOW_SQL_PASSWORD:?Set STAYFLOW_SQL_PASSWORD}
+  DB_TRUST_SERVER_CERTIFICATE: ${STAYFLOW_SQL_TRUST_SERVER_CERTIFICATE:-false}
+
+services:
+  sqlserver:
+    profiles: [local-db]
+  identity:
+    depends_on: !reset {}
+    environment: *external-db
+  catalog:
+    depends_on: !reset {}
+    environment: *external-db
+  bookings:
+    depends_on: !reset {}
+    environment: *external-db
+  payments:
+    depends_on: !reset {}
+    environment: *external-db
+  support:
+    depends_on: !reset {}
+    environment: *external-db
+  gateway:
+    ports: !override
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"

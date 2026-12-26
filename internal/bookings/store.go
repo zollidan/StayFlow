@@ -12,10 +12,17 @@ import (
 )
 
 type Store struct {
-	db *sql.DB
+	db       *sql.DB
+	bookings string
 }
 
-func NewStore(pool *sql.DB) *Store { return &Store{db: pool} }
+func NewStore(pool *sql.DB) *Store { return NewStoreInSchema(pool, "dbo") }
+
+func NewStoreInSchema(pool *sql.DB, schema string) *Store {
+	s := &Store{db: pool}
+	s.bookings = db.Qualify(schema, "bookings")
+	return s
+}
 
 const bookingColumns = `booking_id, guest_user_id, room_id, hotel_id, hotel_name, room_number,
 	check_in, check_out, guest_count, nightly_rate, total_amount, currency, status, created_at,
@@ -62,7 +69,7 @@ func scanBooking(s rowScanner) (*Booking, error) {
 }
 
 func (s *Store) GetByID(ctx context.Context, id int) (*Booking, error) {
-	q := "SELECT " + bookingColumns + " FROM dbo.bookings WHERE booking_id = @p1"
+	q := "SELECT " + bookingColumns + fmt.Sprintf(" FROM %s WHERE booking_id = @p1", s.bookings)
 	b, err := scanBooking(s.db.QueryRowContext(ctx, q, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("booking_not_found", "Бронирование не найдено.")
@@ -100,7 +107,7 @@ func (s *Store) ListBookings(ctx context.Context, f ListBookingsFilter) ([]Booki
 		add("status = @p%d", f.Status)
 	}
 	args = append(args, limit)
-	q := fmt.Sprintf("SELECT TOP (@p%d) %s FROM dbo.bookings", len(args), bookingColumns)
+	q := fmt.Sprintf("SELECT TOP (@p%d) %s FROM %s", len(args), bookingColumns, s.bookings)
 	if len(conds) > 0 {
 		q += " WHERE " + strings.Join(conds, " AND ")
 	}
@@ -123,9 +130,9 @@ func (s *Store) ListBookings(ctx context.Context, f ListBookingsFilter) ([]Booki
 }
 
 func (s *Store) OccupiedRoomIDs(ctx context.Context, checkIn, checkOut Date) (map[int]struct{}, error) {
-	const q = `SELECT DISTINCT room_id FROM dbo.bookings
+	q := fmt.Sprintf(`SELECT DISTINCT room_id FROM %s
 		WHERE check_in < @p2 AND check_out > @p1
-		  AND (status = 'confirmed' OR (status = 'pending_payment' AND hold_until > SYSUTCDATETIME()))`
+		  AND (status = 'confirmed' OR (status = 'pending_payment' AND hold_until > SYSUTCDATETIME()))`, s.bookings)
 	rows, err := s.db.QueryContext(ctx, q, checkIn, checkOut)
 	if err != nil {
 		return nil, fmt.Errorf("occupied rooms: %w", err)
@@ -155,9 +162,9 @@ func (s *Store) CreateBooking(ctx context.Context, p CreateBookingParams) (*Book
 		return nil, apperr.Conflict("room_busy", "Номер сейчас бронируется другим гостем. Повторите попытку.")
 	}
 
-	const overlapQ = `SELECT COUNT(*) FROM dbo.bookings WITH (UPDLOCK, HOLDLOCK)
+	overlapQ := fmt.Sprintf(`SELECT COUNT(*) FROM %s WITH (UPDLOCK, HOLDLOCK)
 		WHERE room_id = @p1 AND check_in < @p3 AND check_out > @p2
-		  AND (status = 'confirmed' OR (status = 'pending_payment' AND hold_until > SYSUTCDATETIME()))`
+		  AND (status = 'confirmed' OR (status = 'pending_payment' AND hold_until > SYSUTCDATETIME()))`, s.bookings)
 	var active int
 	if err := tx.QueryRowContext(ctx, overlapQ, p.RoomID, p.CheckIn, p.CheckOut).Scan(&active); err != nil {
 		return nil, fmt.Errorf("check room availability: %w", err)
@@ -166,14 +173,14 @@ func (s *Store) CreateBooking(ctx context.Context, p CreateBookingParams) (*Book
 		return nil, apperr.Conflict("room_unavailable", "Номер недоступен на выбранные даты.")
 	}
 
-	const insertQ = `INSERT INTO dbo.bookings (
+	insertQ := fmt.Sprintf(`INSERT INTO %s (
 			guest_user_id, room_id, hotel_id, hotel_name, room_number, check_in, check_out,
 			guest_count, nightly_rate, total_amount, currency, status, created_at, hold_until, updated_at
 		) OUTPUT INSERTED.booking_id
 		VALUES (
 			@p1, @p2, @p3, @p4, @p5, @p6, @p7,
 			@p8, @p9, @p10, @p11, 'pending_payment', SYSUTCDATETIME(), DATEADD(minute, @p12, SYSUTCDATETIME()), SYSUTCDATETIME()
-		)`
+		)`, s.bookings)
 	var id int
 	err = tx.QueryRowContext(ctx, insertQ,
 		p.GuestUserID, p.RoomID, p.HotelID, p.HotelName, p.RoomNumber, p.CheckIn, p.CheckOut,
@@ -182,7 +189,7 @@ func (s *Store) CreateBooking(ctx context.Context, p CreateBookingParams) (*Book
 	if err != nil {
 		return nil, fmt.Errorf("insert booking: %w", err)
 	}
-	q := "SELECT " + bookingColumns + " FROM dbo.bookings WHERE booking_id = @p1"
+	q := "SELECT " + bookingColumns + fmt.Sprintf(" FROM %s WHERE booking_id = @p1", s.bookings)
 	b, err := scanBooking(tx.QueryRowContext(ctx, q, id))
 	if err != nil {
 		return nil, err
@@ -200,7 +207,7 @@ func (s *Store) CancelBooking(ctx context.Context, id int, reason string) (*Book
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	qLock := "SELECT " + bookingColumns + " FROM dbo.bookings WITH (UPDLOCK, HOLDLOCK) WHERE booking_id = @p1"
+	qLock := "SELECT " + bookingColumns + fmt.Sprintf(" FROM %s WITH (UPDLOCK, HOLDLOCK) WHERE booking_id = @p1", s.bookings)
 	b, err := scanBooking(tx.QueryRowContext(ctx, qLock, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("booking_not_found", "Бронирование не найдено.")
@@ -211,13 +218,13 @@ func (s *Store) CancelBooking(ctx context.Context, id int, reason string) (*Book
 	if b.Status != StatusPendingPayment && b.Status != StatusConfirmed {
 		return nil, apperr.Conflict("booking_not_cancellable", fmt.Sprintf("Нельзя отменить бронирование в статусе %s.", b.Status))
 	}
-	const upd = `UPDATE dbo.bookings
+	upd := fmt.Sprintf(`UPDATE %s
 		SET status = 'cancelled', cancelled_at = SYSUTCDATETIME(), cancellation_reason = @p2, updated_at = SYSUTCDATETIME()
-		WHERE booking_id = @p1`
+		WHERE booking_id = @p1`, s.bookings)
 	if _, err := tx.ExecContext(ctx, upd, id, reason); err != nil {
 		return nil, err
 	}
-	q := "SELECT " + bookingColumns + " FROM dbo.bookings WHERE booking_id = @p1"
+	q := "SELECT " + bookingColumns + fmt.Sprintf(" FROM %s WHERE booking_id = @p1", s.bookings)
 	updated, err := scanBooking(tx.QueryRowContext(ctx, q, id))
 	if err != nil {
 		return nil, err
@@ -238,7 +245,7 @@ func (s *Store) ApplyPaymentSuccess(ctx context.Context, bookingID, paymentID in
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	qLock := "SELECT " + bookingColumns + " FROM dbo.bookings WITH (UPDLOCK, HOLDLOCK) WHERE booking_id = @p1"
+	qLock := "SELECT " + bookingColumns + fmt.Sprintf(" FROM %s WITH (UPDLOCK, HOLDLOCK) WHERE booking_id = @p1", s.bookings)
 	b, err := scanBooking(tx.QueryRowContext(ctx, qLock, bookingID))
 	if errors.Is(err, sql.ErrNoRows) {
 		return PaymentResultResponse{}, apperr.NotFound("booking_not_found", "Бронирование не найдено.")
@@ -251,9 +258,9 @@ func (s *Store) ApplyPaymentSuccess(ctx context.Context, bookingID, paymentID in
 	switch b.Status {
 	case StatusPendingPayment:
 		if b.HoldActive {
-			const upd = `UPDATE dbo.bookings
+			upd := fmt.Sprintf(`UPDATE %s
 				SET status = 'confirmed', confirmed_payment_id = @p2, updated_at = SYSUTCDATETIME()
-				WHERE booking_id = @p1`
+				WHERE booking_id = @p1`, s.bookings)
 			if _, err := tx.ExecContext(ctx, upd, bookingID, paymentID); err != nil {
 				return PaymentResultResponse{}, err
 			}
@@ -262,7 +269,7 @@ func (s *Store) ApplyPaymentSuccess(ctx context.Context, bookingID, paymentID in
 			resp.BookingStatus = StatusConfirmed
 			resp.ConfirmedPaymentID = &pid
 		} else {
-			const upd = `UPDATE dbo.bookings SET status = 'expired', updated_at = SYSUTCDATETIME() WHERE booking_id = @p1`
+			upd := fmt.Sprintf(`UPDATE %s SET status = 'expired', updated_at = SYSUTCDATETIME() WHERE booking_id = @p1`, s.bookings)
 			if _, err := tx.ExecContext(ctx, upd, bookingID); err != nil {
 				return PaymentResultResponse{}, err
 			}
@@ -288,8 +295,8 @@ func (s *Store) ApplyPaymentSuccess(ctx context.Context, bookingID, paymentID in
 }
 
 func (s *Store) ExpireHolds(ctx context.Context) (int64, error) {
-	const q = `UPDATE dbo.bookings SET status = 'expired', updated_at = SYSUTCDATETIME()
-		WHERE status = 'pending_payment' AND hold_until <= SYSUTCDATETIME()`
+	q := fmt.Sprintf(`UPDATE %s SET status = 'expired', updated_at = SYSUTCDATETIME()
+		WHERE status = 'pending_payment' AND hold_until <= SYSUTCDATETIME()`, s.bookings)
 	res, err := s.db.ExecContext(ctx, q)
 	if err != nil {
 		return 0, err
@@ -299,7 +306,7 @@ func (s *Store) ExpireHolds(ctx context.Context) (int64, error) {
 
 func (s *Store) RoomBookingsCount(ctx context.Context, roomID int) (int, error) {
 	var n int
-	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM dbo.bookings WHERE room_id = @p1`, roomID).Scan(&n); err != nil {
+	if err := s.db.QueryRowContext(ctx, fmt.Sprintf(`SELECT COUNT(*) FROM %s WHERE room_id = @p1`, s.bookings), roomID).Scan(&n); err != nil {
 		return 0, err
 	}
 	return n, nil
@@ -308,14 +315,14 @@ func (s *Store) RoomBookingsCount(ctx context.Context, roomID int) (int, error) 
 // HotelMetrics aggregates booking KPIs per hotel for bookings created within
 // the last days days. Hotel names are added by the service from the catalogue.
 func (s *Store) HotelMetrics(ctx context.Context, days int) (map[int]HotelMetric, error) {
-	const q = `SELECT hotel_id, COUNT(*),
+	q := fmt.Sprintf(`SELECT hotel_id, COUNT(*),
 			COALESCE(SUM(CASE WHEN status = 'confirmed' THEN 1 ELSE 0 END), 0),
 			COALESCE(SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END), 0),
 			COALESCE(SUM(CASE WHEN status = 'confirmed' THEN total_amount ELSE 0 END), 0),
 			COALESCE(SUM(CASE WHEN status = 'pending_payment' AND hold_until > SYSUTCDATETIME() THEN 1 ELSE 0 END), 0)
-		FROM dbo.bookings
+		FROM %s
 		WHERE created_at >= DATEADD(day, -1 * @p1, SYSUTCDATETIME())
-		GROUP BY hotel_id`
+		GROUP BY hotel_id`, s.bookings)
 	rows, err := s.db.QueryContext(ctx, q, days)
 	if err != nil {
 		return nil, fmt.Errorf("hotel metrics: %w", err)

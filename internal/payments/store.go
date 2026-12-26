@@ -8,13 +8,23 @@ import (
 	"strings"
 
 	"stayflow/internal/platform/apperr"
+	"stayflow/internal/platform/db"
 )
 
 type Store struct {
-	db *sql.DB
+	db       *sql.DB
+	payments string
+	events   string
 }
 
-func NewStore(pool *sql.DB) *Store { return &Store{db: pool} }
+func NewStore(pool *sql.DB) *Store { return NewStoreInSchema(pool, "dbo") }
+
+func NewStoreInSchema(pool *sql.DB, schema string) *Store {
+	s := &Store{db: pool}
+	s.payments = db.Qualify(schema, "payments")
+	s.events = db.Qualify(schema, "payment_webhook_events")
+	return s
+}
 
 const paymentColumns = `payment_id, booking_id, provider_ref, amount, currency, status,
 	failure_code, failure_message, exception_code, exception_message, exception_resolved_at,
@@ -65,7 +75,7 @@ func nullStringPtr(v sql.NullString) *string {
 }
 
 func (s *Store) GetByID(ctx context.Context, id int) (*Payment, error) {
-	q := "SELECT " + paymentColumns + " FROM dbo.payments WHERE payment_id = @p1"
+	q := "SELECT " + paymentColumns + fmt.Sprintf(" FROM %s WHERE payment_id = @p1", s.payments)
 	p, err := scanPayment(s.db.QueryRowContext(ctx, q, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("payment_not_found", "Платёж не найден.")
@@ -77,7 +87,7 @@ func (s *Store) GetByID(ctx context.Context, id int) (*Payment, error) {
 }
 
 func (s *Store) ListByBooking(ctx context.Context, bookingID int) ([]Payment, error) {
-	q := "SELECT " + paymentColumns + " FROM dbo.payments WHERE booking_id = @p1 ORDER BY created_at, payment_id"
+	q := "SELECT " + paymentColumns + fmt.Sprintf(" FROM %s WHERE booking_id = @p1 ORDER BY created_at, payment_id", s.payments)
 	rows, err := s.db.QueryContext(ctx, q, bookingID)
 	if err != nil {
 		return nil, fmt.Errorf("list payments: %w", err)
@@ -97,9 +107,9 @@ func (s *Store) ListByBooking(ctx context.Context, bookingID int) ([]Payment, er
 func (s *Store) ListExceptionCandidates(ctx context.Context) ([]Payment, error) {
 	// Succeeded payments without an exception are also loaded: they become
 	// "refund_required" when the operator sees that the booking was cancelled.
-	q := "SELECT " + paymentColumns + ` FROM dbo.payments
+	q := "SELECT " + paymentColumns + fmt.Sprintf(` FROM %s
 		WHERE exception_resolved_at IS NULL AND (exception_code IS NOT NULL OR status IN ('failed', 'succeeded'))
-		ORDER BY created_at, payment_id`
+		ORDER BY created_at, payment_id`, s.payments)
 	rows, err := s.db.QueryContext(ctx, q)
 	if err != nil {
 		return nil, fmt.Errorf("list exception candidates: %w", err)
@@ -123,7 +133,7 @@ func (s *Store) ResolveException(ctx context.Context, paymentID, actorID int, re
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	qLock := "SELECT " + paymentColumns + " FROM dbo.payments WITH (UPDLOCK, HOLDLOCK) WHERE payment_id = @p1"
+	qLock := "SELECT " + paymentColumns + fmt.Sprintf(" FROM %s WITH (UPDLOCK, HOLDLOCK) WHERE payment_id = @p1", s.payments)
 	p, err := scanPayment(tx.QueryRowContext(ctx, qLock, paymentID))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("payment_not_found", "Платёж не найден.")
@@ -144,18 +154,18 @@ func (s *Store) ResolveException(ctx context.Context, paymentID, actorID int, re
 		if p.Status != StatusSucceeded {
 			return nil, apperr.Conflict("refund_not_allowed", "Возврат можно оформить только по успешному платежу.")
 		}
-		const updRefund = `UPDATE dbo.payments
+		updRefund := fmt.Sprintf(`UPDATE %s
 			SET status = 'refunded', exception_resolved_at = SYSUTCDATETIME(), resolution_note = @p2,
 			    resolved_by_user_id = @p3, updated_at = SYSUTCDATETIME()
-			WHERE payment_id = @p1`
+			WHERE payment_id = @p1`, s.payments)
 		if _, err := tx.ExecContext(ctx, updRefund, paymentID, noteArg, actorID); err != nil {
 			return nil, err
 		}
 	case "close":
-		const updClose = `UPDATE dbo.payments
+		updClose := fmt.Sprintf(`UPDATE %s
 			SET exception_resolved_at = SYSUTCDATETIME(), resolution_note = @p2,
 			    resolved_by_user_id = @p3, updated_at = SYSUTCDATETIME()
-			WHERE payment_id = @p1`
+			WHERE payment_id = @p1`, s.payments)
 		if _, err := tx.ExecContext(ctx, updClose, paymentID, noteArg, actorID); err != nil {
 			return nil, err
 		}
@@ -163,7 +173,7 @@ func (s *Store) ResolveException(ctx context.Context, paymentID, actorID int, re
 		return nil, apperr.BadRequest("validation_error", "Поле resolution должно быть close или refund.")
 	}
 
-	q := "SELECT " + paymentColumns + " FROM dbo.payments WHERE payment_id = @p1"
+	q := "SELECT " + paymentColumns + fmt.Sprintf(" FROM %s WHERE payment_id = @p1", s.payments)
 	updated, err := scanPayment(tx.QueryRowContext(ctx, q, paymentID))
 	if err != nil {
 		return nil, err
@@ -175,15 +185,15 @@ func (s *Store) ResolveException(ctx context.Context, paymentID, actorID int, re
 }
 
 func (s *Store) PaymentStats(ctx context.Context, days int) (*PaymentStats, error) {
-	const q = `SELECT
+	q := fmt.Sprintf(`SELECT
 			COALESCE(SUM(CASE WHEN status = 'succeeded' THEN 1 ELSE 0 END), 0),
 			COALESCE(SUM(CASE WHEN status = 'succeeded' THEN amount ELSE 0 END), 0),
 			COALESCE(SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END), 0),
 			COALESCE(SUM(CASE WHEN status = 'refunded' THEN 1 ELSE 0 END), 0),
 			COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0),
 			COALESCE(SUM(CASE WHEN exception_code IS NOT NULL AND exception_resolved_at IS NULL THEN 1 ELSE 0 END), 0)
-		FROM dbo.payments
-		WHERE created_at >= DATEADD(day, -1 * @p1, SYSUTCDATETIME())`
+		FROM %s
+		WHERE created_at >= DATEADD(day, -1 * @p1, SYSUTCDATETIME())`, s.payments)
 	st := &PaymentStats{PeriodDays: days}
 	var succeededCount, failedCount, refundedCount, pendingCount, unresolved int64
 	if err := s.db.QueryRowContext(ctx, q, days).Scan(

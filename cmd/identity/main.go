@@ -40,17 +40,14 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 
-	pool, err := db.Open(ctx, logger, db.ConfigFromEnv("stayflow_identity", "identity"))
+	pool, schema, err := db.OpenService(ctx, logger, "stayflow_identity", "identity", identity.Migrate)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
-	if err := identity.Migrate(ctx, pool); err != nil {
-		return err
-	}
 
 	authManager := auth.NewManager(jwtSecret, env.Duration("JWT_TTL", 24*time.Hour))
-	server := identity.NewServer(identity.NewStore(pool), authManager, internalToken, logger)
+	server := identity.NewServer(identity.NewStoreInSchema(pool, schema), authManager, internalToken, logger)
 	handler := httpx.Chain(server.Routes(), httpx.RequestID(), httpx.AccessLog(logger), httpx.Recoverer(logger))
 	return httpx.Serve(ctx, ":"+env.String("PORT", "8081"), handler, logger)
 }

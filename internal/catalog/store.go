@@ -12,14 +12,27 @@ import (
 )
 
 type Store struct {
-	db *sql.DB
+	db     *sql.DB
+	rooms  string
+	hotels string
+	cities string
 }
 
-func NewStore(pool *sql.DB) *Store { return &Store{db: pool} }
+func NewStore(pool *sql.DB) *Store { return NewStoreInSchema(pool, "dbo") }
 
-const roomSelect = `SELECT r.room_id, r.hotel_id, h.name, h.city, h.address, h.owner_user_id,
+func NewStoreInSchema(pool *sql.DB, schema string) *Store {
+	s := &Store{db: pool}
+	s.rooms = db.Qualify(schema, "rooms")
+	s.hotels = db.Qualify(schema, "hotels")
+	s.cities = db.Qualify(schema, "cities")
+	return s
+}
+
+func (s *Store) roomSelect() string {
+	return fmt.Sprintf(`SELECT r.room_id, r.hotel_id, h.name, h.city, h.address, h.owner_user_id,
 	r.room_number, r.capacity, r.nightly_rate, r.status, r.rejection_reason, r.created_at, r.updated_at
-	FROM dbo.rooms r JOIN dbo.hotels h ON h.hotel_id = r.hotel_id`
+	FROM %s r JOIN %s h ON h.hotel_id = r.hotel_id`, s.rooms, s.hotels)
+}
 
 type rowScanner interface {
 	Scan(dest ...any) error
@@ -56,12 +69,12 @@ func scanHotel(s rowScanner) (*Hotel, error) {
 // ListCities returns the Russian city directory, optionally filtered by a
 // case-insensitive substring of the city name or region.
 func (s *Store) ListCities(ctx context.Context, query string) ([]City, error) {
-	const q = `SELECT city_id, name, region
-		FROM dbo.cities
+	q := fmt.Sprintf(`SELECT city_id, name, region
+		FROM %s
 		WHERE @p1 = N''
-		   OR LOWER(name) LIKE N'%' + LOWER(@p1) + N'%'
-		   OR LOWER(region) LIKE N'%' + LOWER(@p1) + N'%'
-		ORDER BY name`
+		   OR LOWER(name) LIKE N'%%' + LOWER(@p1) + N'%%'
+		   OR LOWER(region) LIKE N'%%' + LOWER(@p1) + N'%%'
+		ORDER BY name`, s.cities)
 	rows, err := s.db.QueryContext(ctx, q, strings.TrimSpace(query))
 	if err != nil {
 		return nil, fmt.Errorf("list cities: %w", err)
@@ -79,10 +92,10 @@ func (s *Store) ListCities(ctx context.Context, query string) ([]City, error) {
 }
 
 func (s *Store) ListHotels(ctx context.Context, city string) ([]Hotel, error) {
-	const q = `SELECT hotel_id, owner_user_id, name, city, address, created_at
-		FROM dbo.hotels
+	q := fmt.Sprintf(`SELECT hotel_id, owner_user_id, name, city, address, created_at
+		FROM %s
 		WHERE (@p1 = N'' OR LOWER(city) = LOWER(@p1))
-		ORDER BY hotel_id`
+		ORDER BY hotel_id`, s.hotels)
 	rows, err := s.db.QueryContext(ctx, q, strings.TrimSpace(city))
 	if err != nil {
 		return nil, fmt.Errorf("list hotels: %w", err)
@@ -100,7 +113,7 @@ func (s *Store) ListHotels(ctx context.Context, city string) ([]Hotel, error) {
 }
 
 func (s *Store) GetHotel(ctx context.Context, id int) (*Hotel, error) {
-	const q = `SELECT hotel_id, owner_user_id, name, city, address, created_at FROM dbo.hotels WHERE hotel_id = @p1`
+	q := fmt.Sprintf(`SELECT hotel_id, owner_user_id, name, city, address, created_at FROM %s WHERE hotel_id = @p1`, s.hotels)
 	h, err := scanHotel(s.db.QueryRowContext(ctx, q, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("hotel_not_found", "Гостиница не найдена.")
@@ -133,7 +146,7 @@ func (s *Store) ListRooms(ctx context.Context, f RoomFilter) ([]Room, error) {
 	if f.Status != "" {
 		add("r.status = @p%d", f.Status)
 	}
-	q := roomSelect
+	q := s.roomSelect()
 	if len(conds) > 0 {
 		q += " WHERE " + strings.Join(conds, " AND ")
 	}
@@ -156,7 +169,7 @@ func (s *Store) ListRooms(ctx context.Context, f RoomFilter) ([]Room, error) {
 }
 
 func (s *Store) ListPublishedRoomsByHotel(ctx context.Context, hotelID int) ([]Room, error) {
-	q := roomSelect + ` WHERE r.hotel_id = @p1 AND r.status = @p2 ORDER BY r.room_number`
+	q := s.roomSelect() + ` WHERE r.hotel_id = @p1 AND r.status = @p2 ORDER BY r.room_number`
 	rows, err := s.db.QueryContext(ctx, q, hotelID, StatusPublished)
 	if err != nil {
 		return nil, fmt.Errorf("list published rooms: %w", err)
@@ -174,7 +187,7 @@ func (s *Store) ListPublishedRoomsByHotel(ctx context.Context, hotelID int) ([]R
 }
 
 func (s *Store) GetRoom(ctx context.Context, id int) (*Room, error) {
-	r, err := scanRoom(s.db.QueryRowContext(ctx, roomSelect+` WHERE r.room_id = @p1`, id))
+	r, err := scanRoom(s.db.QueryRowContext(ctx, s.roomSelect()+` WHERE r.room_id = @p1`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("room_not_found", "Номер не найден.")
 	}
@@ -185,7 +198,7 @@ func (s *Store) GetRoom(ctx context.Context, id int) (*Room, error) {
 }
 
 func (s *Store) SearchPublished(ctx context.Context, city string, guests int) ([]Room, error) {
-	q := roomSelect + ` WHERE LOWER(h.city) = LOWER(@p1) AND r.status = @p2 AND r.capacity >= @p3 ORDER BY h.name, r.room_number`
+	q := s.roomSelect() + ` WHERE LOWER(h.city) = LOWER(@p1) AND r.status = @p2 AND r.capacity >= @p3 ORDER BY h.name, r.room_number`
 	rows, err := s.db.QueryContext(ctx, q, strings.TrimSpace(city), StatusPublished, guests)
 	if err != nil {
 		return nil, fmt.Errorf("search published rooms: %w", err)
@@ -203,9 +216,9 @@ func (s *Store) SearchPublished(ctx context.Context, city string, guests int) ([
 }
 
 func (s *Store) CreateRoom(ctx context.Context, hotelID int, in CreateRoomInput) (*Room, error) {
-	const q = `INSERT INTO dbo.rooms (hotel_id, room_number, capacity, nightly_rate, status)
+	q := fmt.Sprintf(`INSERT INTO %s (hotel_id, room_number, capacity, nightly_rate, status)
 		OUTPUT INSERTED.room_id
-		VALUES (@p1, @p2, @p3, @p4, 'draft')`
+		VALUES (@p1, @p2, @p3, @p4, 'draft')`, s.rooms)
 	var id int
 	err := s.db.QueryRowContext(ctx, q, hotelID, in.RoomNumber, in.Capacity, in.NightlyRate).Scan(&id)
 	if err != nil {
@@ -226,10 +239,10 @@ func (s *Store) UpdateRoom(ctx context.Context, roomID, ownerID int, patch Updat
 
 	var status string
 	var actualOwner int
-	const lockQ = `SELECT r.status, h.owner_user_id
-		FROM dbo.rooms r WITH (UPDLOCK, HOLDLOCK)
-		JOIN dbo.hotels h ON h.hotel_id = r.hotel_id
-		WHERE r.room_id = @p1`
+	lockQ := fmt.Sprintf(`SELECT r.status, h.owner_user_id
+		FROM %s r WITH (UPDLOCK, HOLDLOCK)
+		JOIN %s h ON h.hotel_id = r.hotel_id
+		WHERE r.room_id = @p1`, s.rooms, s.hotels)
 	err = tx.QueryRowContext(ctx, lockQ, roomID).Scan(&status, &actualOwner)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("room_not_found", "Номер не найден.")
@@ -264,7 +277,7 @@ func (s *Store) UpdateRoom(ctx context.Context, roomID, ownerID int, patch Updat
 	}
 	sets = append(sets, "updated_at = SYSUTCDATETIME()")
 	args = append(args, roomID)
-	q := fmt.Sprintf("UPDATE dbo.rooms SET %s WHERE room_id = @p%d", strings.Join(sets, ", "), len(args))
+	q := fmt.Sprintf("UPDATE %s SET %s WHERE room_id = @p%d", s.rooms, strings.Join(sets, ", "), len(args))
 	if _, err := tx.ExecContext(ctx, q, args...); err != nil {
 		if db.IsUniqueViolation(err) {
 			return nil, apperr.Conflict("room_number_taken", "В этой гостинице уже есть номер с таким номером.")
@@ -288,10 +301,10 @@ func (s *Store) transitionRoom(ctx context.Context, roomID int, ownerID *int, al
 
 	var status string
 	var actualOwner int
-	const lockQ = `SELECT r.status, h.owner_user_id
-		FROM dbo.rooms r WITH (UPDLOCK, HOLDLOCK)
-		JOIN dbo.hotels h ON h.hotel_id = r.hotel_id
-		WHERE r.room_id = @p1`
+	lockQ := fmt.Sprintf(`SELECT r.status, h.owner_user_id
+		FROM %s r WITH (UPDLOCK, HOLDLOCK)
+		JOIN %s h ON h.hotel_id = r.hotel_id
+		WHERE r.room_id = @p1`, s.rooms, s.hotels)
 	err = tx.QueryRowContext(ctx, lockQ, roomID).Scan(&status, &actualOwner)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("room_not_found", "Номер не найден.")
@@ -316,7 +329,7 @@ func (s *Store) transitionRoom(ctx context.Context, roomID int, ownerID *int, al
 	if rejectionReason != nil {
 		reason = *rejectionReason
 	}
-	const upd = `UPDATE dbo.rooms SET status = @p2, rejection_reason = @p3, updated_at = SYSUTCDATETIME() WHERE room_id = @p1`
+	upd := fmt.Sprintf(`UPDATE %s SET status = @p2, rejection_reason = @p3, updated_at = SYSUTCDATETIME() WHERE room_id = @p1`, s.rooms)
 	if _, err := tx.ExecContext(ctx, upd, roomID, to, reason); err != nil {
 		return nil, err
 	}
@@ -340,7 +353,7 @@ func (s *Store) RejectRoom(ctx context.Context, roomID int, reason string) (*Roo
 
 // DeleteDraft deletes a room only if it is still a draft.
 func (s *Store) DeleteDraft(ctx context.Context, roomID int) error {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM dbo.rooms WHERE room_id = @p1 AND status = @p2`, roomID, StatusDraft)
+	res, err := s.db.ExecContext(ctx, fmt.Sprintf(`DELETE FROM %s WHERE room_id = @p1 AND status = @p2`, s.rooms), roomID, StatusDraft)
 	if err != nil {
 		return err
 	}

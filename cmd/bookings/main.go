@@ -46,21 +46,18 @@ func run(logger *slog.Logger) error {
 		return fmt.Errorf("BOOKING_HOLD_MINUTES must be between 1 and 1440, got %d", holdMinutes)
 	}
 
-	pool, err := db.Open(ctx, logger, db.ConfigFromEnv("stayflow_bookings", "bookings"))
+	pool, schema, err := db.OpenService(ctx, logger, "stayflow_bookings", "bookings", bookings.Migrate)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
-	if err := bookings.Migrate(ctx, pool); err != nil {
-		return err
-	}
 
 	httpTimeout := 5 * time.Second
 	catalogClient := clients.New(env.String("CATALOG_URL", "http://localhost:8082"), internalToken, httpTimeout)
 	supportClient := clients.New(env.String("SUPPORT_URL", "http://localhost:8086"), internalToken, httpTimeout)
 	paymentsClient := clients.New(env.String("PAYMENTS_URL", "http://localhost:8084"), internalToken, httpTimeout)
 
-	store := bookings.NewStore(pool)
+	store := bookings.NewStoreInSchema(pool, schema)
 	service := bookings.NewService(store, catalogClient, supportClient, paymentsClient, holdMinutes, logger)
 	authManager := auth.NewManager(jwtSecret, env.Duration("JWT_TTL", 24*time.Hour))
 	server := bookings.NewServer(store, service, authManager, internalToken, logger)

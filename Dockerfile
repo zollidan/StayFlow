@@ -19,7 +19,8 @@ RUN test -n "$SERVICE" && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="
 
 # 3. Minimal runtime for backend microservices.
 FROM alpine:3.22 AS runtime
-RUN apk add --no-cache ca-certificates && addgroup -S app && adduser -S -G app app
+# The base image already includes ca-certificates-bundle.
+RUN addgroup -S app && adduser -S -G app app
 COPY --from=go-build /out/app /app/app
 USER app
 ENTRYPOINT ["/app/app"]

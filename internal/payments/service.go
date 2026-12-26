@@ -82,7 +82,7 @@ func (s *Service) Initiate(ctx context.Context, guestID, bookingID int) (*Paymen
 	if err := db.AcquireAppLock(ctx, tx, fmt.Sprintf("payment:booking:%d", bookingID), 5000); err != nil {
 		return nil, false, apperr.Conflict("payment_busy", "Платёж по этому бронированию уже создаётся. Повторите попытку.")
 	}
-	qExisting := "SELECT " + paymentColumns + " FROM dbo.payments WITH (UPDLOCK, HOLDLOCK) WHERE booking_id = @p1 AND status = 'pending'"
+	qExisting := "SELECT " + paymentColumns + fmt.Sprintf(" FROM %s WITH (UPDLOCK, HOLDLOCK) WHERE booking_id = @p1 AND status = 'pending'", s.store.payments)
 	existing, err := scanPayment(tx.QueryRowContext(ctx, qExisting, bookingID))
 	if err == nil {
 		_ = tx.Rollback()
@@ -108,14 +108,16 @@ func (s *Service) Initiate(ctx context.Context, guestID, bookingID int) (*Paymen
 		return nil, false, apperr.BadGateway("payment_provider_unavailable", "Платёжный провайдер временно недоступен.")
 	}
 
-	const ins = `INSERT INTO dbo.payments (booking_id, provider_ref, amount, currency, status)
-		OUTPUT INSERTED.payment_id
-		VALUES (@p1, @p2, @p3, @p4, 'pending')`
+	ins := fmt.Sprintf(`DECLARE @created TABLE (id int);
+		INSERT INTO %s (booking_id, provider_ref, amount, currency, status)
+		OUTPUT INSERTED.payment_id INTO @created
+		VALUES (@p1, @p2, @p3, @p4, 'pending');
+		SELECT id FROM @created;`, s.store.payments)
 	var id int
 	if err := tx.QueryRowContext(ctx, ins, bookingID, ref, booking.TotalAmount, currency).Scan(&id); err != nil {
 		return nil, false, err
 	}
-	q := "SELECT " + paymentColumns + " FROM dbo.payments WHERE payment_id = @p1"
+	q := "SELECT " + paymentColumns + fmt.Sprintf(" FROM %s WHERE payment_id = @p1", s.store.payments)
 	created, err := scanPayment(tx.QueryRowContext(ctx, q, id))
 	if err != nil {
 		return nil, false, err
@@ -198,14 +200,14 @@ func (s *Service) ProcessWebhook(ctx context.Context, raw []byte, signature stri
 		return "", apperr.ServiceUnavailable("webhook_busy", "Не удалось обработать вебхук. Повторите доставку позже.")
 	}
 	var seen int
-	if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM dbo.payment_webhook_events WHERE event_id = @p1", ev.EventID).Scan(&seen); err != nil {
+	if err := tx.QueryRowContext(ctx, fmt.Sprintf("SELECT COUNT(*) FROM %s WHERE event_id = @p1", s.store.events), ev.EventID).Scan(&seen); err != nil {
 		return "", err
 	}
 	if seen > 0 {
 		return "duplicate", nil
 	}
 
-	qLock := "SELECT " + paymentColumns + " FROM dbo.payments WITH (UPDLOCK, HOLDLOCK) WHERE provider_ref = @p1"
+	qLock := "SELECT " + paymentColumns + fmt.Sprintf(" FROM %s WITH (UPDLOCK, HOLDLOCK) WHERE provider_ref = @p1", s.store.payments)
 	p, err := scanPayment(tx.QueryRowContext(ctx, qLock, ev.ProviderRef))
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", apperr.NotFound("payment_not_found", "Платёж с указанным provider_ref не найден.")
@@ -218,8 +220,8 @@ func (s *Service) ProcessWebhook(ctx context.Context, raw []byte, signature stri
 	if err != nil {
 		return "", err
 	}
-	const insEvent = `INSERT INTO dbo.payment_webhook_events (event_id, provider_ref, event_type, payload, processing_result, received_at)
-		VALUES (@p1, @p2, @p3, @p4, @p5, SYSUTCDATETIME())`
+	insEvent := fmt.Sprintf(`INSERT INTO %s (event_id, provider_ref, event_type, payload, processing_result, received_at)
+		VALUES (@p1, @p2, @p3, @p4, @p5, SYSUTCDATETIME())`, s.store.events)
 	if _, err := tx.ExecContext(ctx, insEvent, ev.EventID, ev.ProviderRef, "payment."+ev.Status, string(raw), result); err != nil {
 		return "", err
 	}
@@ -233,18 +235,18 @@ func (s *Service) applyWebhookTx(ctx context.Context, tx *sql.Tx, p *Payment, ev
 	if code, msg := amountCurrencyMismatch(p, ev); code != "" {
 		switch p.Status {
 		case StatusPending:
-			const q = `UPDATE dbo.payments
+			q := fmt.Sprintf(`UPDATE %s
 				SET status = 'failed', failure_code = @p2, failure_message = @p3,
 				    exception_code = @p2, exception_message = @p3, exception_resolved_at = NULL, updated_at = SYSUTCDATETIME()
-				WHERE payment_id = @p1`
+				WHERE payment_id = @p1`, s.store.payments)
 			if _, err := tx.ExecContext(ctx, q, p.PaymentID, code, msg); err != nil {
 				return "", err
 			}
 			return "rejected:" + code, nil
 		case StatusSucceeded:
-			const q = `UPDATE dbo.payments
+			q := fmt.Sprintf(`UPDATE %s
 				SET exception_code = @p2, exception_message = @p3, exception_resolved_at = NULL, updated_at = SYSUTCDATETIME()
-				WHERE payment_id = @p1`
+				WHERE payment_id = @p1`, s.store.payments)
 			if _, err := tx.ExecContext(ctx, q, p.PaymentID, code, msg); err != nil {
 				return "", err
 			}
@@ -267,10 +269,10 @@ func (s *Service) applyWebhookTx(ctx context.Context, tx *sql.Tx, p *Payment, ev
 			if err != nil {
 				if clients.IsNotFound(err) {
 					code, msg := "booking_not_found", "Бронирование не найдено при подтверждении оплаты."
-					const q = `UPDATE dbo.payments
+					q := fmt.Sprintf(`UPDATE %s
 						SET status = 'succeeded', failure_code = NULL, failure_message = NULL,
 						    exception_code = @p2, exception_message = @p3, exception_resolved_at = NULL, updated_at = SYSUTCDATETIME()
-						WHERE payment_id = @p1`
+						WHERE payment_id = @p1`, s.store.payments)
 					if _, err := tx.ExecContext(ctx, q, p.PaymentID, code, msg); err != nil {
 						return "", err
 					}
@@ -280,20 +282,20 @@ func (s *Service) applyWebhookTx(ctx context.Context, tx *sql.Tx, p *Payment, ev
 			}
 			confirmedByThis := br.BookingStatus == "confirmed" && br.ConfirmedPaymentID != nil && *br.ConfirmedPaymentID == p.PaymentID
 			if br.Applied || (br.Reason == "already_confirmed_by_payment" && confirmedByThis) {
-				const q = `UPDATE dbo.payments
+				q := fmt.Sprintf(`UPDATE %s
 					SET status = 'succeeded', failure_code = NULL, failure_message = NULL,
 					    exception_code = NULL, exception_message = NULL, updated_at = SYSUTCDATETIME()
-					WHERE payment_id = @p1`
+					WHERE payment_id = @p1`, s.store.payments)
 				if _, err := tx.ExecContext(ctx, q, p.PaymentID); err != nil {
 					return "", err
 				}
 				return "confirmed", nil
 			}
 			code, msg := classifyUnapplied(br)
-			const q = `UPDATE dbo.payments
+			q := fmt.Sprintf(`UPDATE %s
 				SET status = 'succeeded', failure_code = NULL, failure_message = NULL,
 				    exception_code = @p2, exception_message = @p3, exception_resolved_at = NULL, updated_at = SYSUTCDATETIME()
-				WHERE payment_id = @p1`
+				WHERE payment_id = @p1`, s.store.payments)
 			if _, err := tx.ExecContext(ctx, q, p.PaymentID, code, msg); err != nil {
 				return "", err
 			}
@@ -302,9 +304,9 @@ func (s *Service) applyWebhookTx(ctx context.Context, tx *sql.Tx, p *Payment, ev
 			return "duplicate_succeeded", nil
 		case StatusRefunded:
 			code, msg := "success_after_refund", "Провайдер сообщил об успехе по уже возвращённому платежу."
-			const q = `UPDATE dbo.payments
+			q := fmt.Sprintf(`UPDATE %s
 				SET exception_code = @p2, exception_message = @p3, exception_resolved_at = NULL, updated_at = SYSUTCDATETIME()
-				WHERE payment_id = @p1`
+				WHERE payment_id = @p1`, s.store.payments)
 			if _, err := tx.ExecContext(ctx, q, p.PaymentID, code, msg); err != nil {
 				return "", err
 			}
@@ -315,10 +317,10 @@ func (s *Service) applyWebhookTx(ctx context.Context, tx *sql.Tx, p *Payment, ev
 	// ev.Status == failed
 	switch p.Status {
 	case StatusPending:
-		const q = `UPDATE dbo.payments
+		q := fmt.Sprintf(`UPDATE %s
 			SET status = 'failed', failure_code = 'provider_declined',
 			    failure_message = @p2, updated_at = SYSUTCDATETIME()
-			WHERE payment_id = @p1`
+			WHERE payment_id = @p1`, s.store.payments)
 		if _, err := tx.ExecContext(ctx, q, p.PaymentID, "Платёжный провайдер сообщил о неуспешной оплате."); err != nil {
 			return "", err
 		}
@@ -328,9 +330,9 @@ func (s *Service) applyWebhookTx(ctx context.Context, tx *sql.Tx, p *Payment, ev
 	case StatusSucceeded:
 		if p.ExceptionCode == nil || p.ExceptionResolvedAt != nil {
 			code, msg := "conflicting_result", "Провайдер сообщил о неуспехе после успешного платежа."
-			const q = `UPDATE dbo.payments
+			q := fmt.Sprintf(`UPDATE %s
 				SET exception_code = @p2, exception_message = @p3, exception_resolved_at = NULL, updated_at = SYSUTCDATETIME()
-				WHERE payment_id = @p1`
+				WHERE payment_id = @p1`, s.store.payments)
 			if _, err := tx.ExecContext(ctx, q, p.PaymentID, code, msg); err != nil {
 				return "", err
 			}

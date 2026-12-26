@@ -44,16 +44,13 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 
-	pool, err := db.Open(ctx, logger, db.ConfigFromEnv("stayflow_payments", "payments"))
+	pool, schema, err := db.OpenService(ctx, logger, "stayflow_payments", "payments", payments.Migrate)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
-	if err := payments.Migrate(ctx, pool); err != nil {
-		return err
-	}
 
-	store := payments.NewStore(pool)
+	store := payments.NewStoreInSchema(pool, schema)
 	bookingsClient := payments.NewBookingsClient(env.String("BOOKINGS_URL", "http://localhost:8083"), internalToken, 5*time.Second)
 	providerClient := payments.NewProviderClient(env.String("PROVIDER_URL", "http://localhost:8085"), 15*time.Second)
 	demoEnabled := env.Bool("DEMO_PAYMENTS_ENABLED", false)

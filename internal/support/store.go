@@ -8,13 +8,21 @@ import (
 	"strings"
 
 	"stayflow/internal/platform/apperr"
+	"stayflow/internal/platform/db"
 )
 
 type Store struct {
-	db *sql.DB
+	db      *sql.DB
+	tickets string
 }
 
-func NewStore(pool *sql.DB) *Store { return &Store{db: pool} }
+func NewStore(pool *sql.DB) *Store { return NewStoreInSchema(pool, "dbo") }
+
+func NewStoreInSchema(pool *sql.DB, schema string) *Store {
+	s := &Store{db: pool}
+	s.tickets = db.Qualify(schema, "support_tickets")
+	return s
+}
 
 const ticketColumns = `ticket_id, booking_id, guest_user_id, assigned_user_id, subject, message,
 	status, resolution_note, created_at, updated_at, resolved_at`
@@ -57,7 +65,7 @@ func scanTicket(s rowScanner) (*Ticket, error) {
 }
 
 func (s *Store) GetByID(ctx context.Context, id int) (*Ticket, error) {
-	q := "SELECT " + ticketColumns + " FROM dbo.support_tickets WHERE ticket_id = @p1"
+	q := "SELECT " + ticketColumns + fmt.Sprintf(" FROM %s WHERE ticket_id = @p1", s.tickets)
 	t, err := scanTicket(s.db.QueryRowContext(ctx, q, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("ticket_not_found", "Обращение не найдено.")
@@ -77,9 +85,9 @@ func (s *Store) Create(ctx context.Context, in CreateTicketInput, guestID int, a
 	if assignedUserID != nil {
 		assigned = *assignedUserID
 	}
-	const q = `INSERT INTO dbo.support_tickets (booking_id, guest_user_id, assigned_user_id, subject, message, status)
+	q := fmt.Sprintf(`INSERT INTO %s (booking_id, guest_user_id, assigned_user_id, subject, message, status)
 		OUTPUT INSERTED.ticket_id
-		VALUES (@p1, @p2, @p3, @p4, @p5, 'open')`
+		VALUES (@p1, @p2, @p3, @p4, @p5, 'open')`, s.tickets)
 	var id int
 	if err := s.db.QueryRowContext(ctx, q, in.BookingID, guestID, assigned, in.Subject, msg).Scan(&id); err != nil {
 		return nil, err
@@ -109,7 +117,7 @@ func (s *Store) List(ctx context.Context, f ListFilter) ([]Ticket, error) {
 	if f.Status != "" {
 		add("status = @p%d", f.Status)
 	}
-	q := "SELECT " + ticketColumns + " FROM dbo.support_tickets"
+	q := "SELECT " + ticketColumns + fmt.Sprintf(" FROM %s", s.tickets)
 	if len(conds) > 0 {
 		q += " WHERE " + strings.Join(conds, " AND ")
 	}
@@ -137,7 +145,7 @@ func (s *Store) UpdateStatus(ctx context.Context, ticketID, actorID int, target 
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	qLock := "SELECT " + ticketColumns + " FROM dbo.support_tickets WITH (UPDLOCK, HOLDLOCK) WHERE ticket_id = @p1"
+	qLock := "SELECT " + ticketColumns + fmt.Sprintf(" FROM %s WITH (UPDLOCK, HOLDLOCK) WHERE ticket_id = @p1", s.tickets)
 	t, err := scanTicket(tx.QueryRowContext(ctx, qLock, ticketID))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.NotFound("ticket_not_found", "Обращение не найдено.")
@@ -156,17 +164,17 @@ func (s *Store) UpdateStatus(ctx context.Context, ticketID, actorID int, target 
 	if note != nil {
 		noteArg = *note
 	}
-	const upd = `UPDATE dbo.support_tickets
+	upd := fmt.Sprintf(`UPDATE %s
 		SET status = @p2,
 		    assigned_user_id = COALESCE(assigned_user_id, @p3),
 		    resolution_note = CASE WHEN @p4 IS NULL THEN resolution_note ELSE @p4 END,
 		    resolved_at = CASE WHEN @p2 IN ('resolved', 'rejected') THEN SYSUTCDATETIME() ELSE resolved_at END,
 		    updated_at = SYSUTCDATETIME()
-		WHERE ticket_id = @p1`
+		WHERE ticket_id = @p1`, s.tickets)
 	if _, err := tx.ExecContext(ctx, upd, ticketID, target, actorID, noteArg); err != nil {
 		return nil, err
 	}
-	q := "SELECT " + ticketColumns + " FROM dbo.support_tickets WHERE ticket_id = @p1"
+	q := "SELECT " + ticketColumns + fmt.Sprintf(" FROM %s WHERE ticket_id = @p1", s.tickets)
 	updated, err := scanTicket(tx.QueryRowContext(ctx, q, ticketID))
 	if err != nil {
 		return nil, err
@@ -178,13 +186,13 @@ func (s *Store) UpdateStatus(ctx context.Context, ticketID, actorID int, target 
 }
 
 func (s *Store) TicketStats(ctx context.Context, days int) (*TicketStats, error) {
-	const q = `SELECT COUNT(*),
+	q := fmt.Sprintf(`SELECT COUNT(*),
 			COALESCE(SUM(CASE WHEN status = 'open' THEN 1 ELSE 0 END), 0),
 			COALESCE(SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END), 0),
 			COALESCE(SUM(CASE WHEN status = 'resolved' THEN 1 ELSE 0 END), 0),
 			COALESCE(SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END), 0)
-		FROM dbo.support_tickets
-		WHERE created_at >= DATEADD(day, -1 * @p1, SYSUTCDATETIME())`
+		FROM %s
+		WHERE created_at >= DATEADD(day, -1 * @p1, SYSUTCDATETIME())`, s.tickets)
 	st := &TicketStats{PeriodDays: days}
 	var total, open, inProgress, resolved, rejected int64
 	if err := s.db.QueryRowContext(ctx, q, days).Scan(&total, &open, &inProgress, &resolved, &rejected); err != nil {

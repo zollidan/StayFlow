@@ -40,19 +40,16 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 
-	pool, err := db.Open(ctx, logger, db.ConfigFromEnv("stayflow_support", "support"))
+	pool, schema, err := db.OpenService(ctx, logger, "stayflow_support", "support", support.Migrate)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
-	if err := support.Migrate(ctx, pool); err != nil {
-		return err
-	}
 
 	bookingsClient := support.NewBookingsClient(env.String("BOOKINGS_URL", "http://localhost:8083"), internalToken, 5*time.Second)
 	identityClient := support.NewIdentityClient(env.String("IDENTITY_URL", "http://localhost:8081"), internalToken, 5*time.Second)
 	authManager := auth.NewManager(jwtSecret, env.Duration("JWT_TTL", 24*time.Hour))
-	server := support.NewServer(support.NewStore(pool), bookingsClient, identityClient, authManager, internalToken, logger)
+	server := support.NewServer(support.NewStoreInSchema(pool, schema), bookingsClient, identityClient, authManager, internalToken, logger)
 	handler := httpx.Chain(server.Routes(), httpx.RequestID(), httpx.AccessLog(logger), httpx.Recoverer(logger))
 	return httpx.Serve(ctx, ":"+env.String("PORT", "8086"), handler, logger)
 }

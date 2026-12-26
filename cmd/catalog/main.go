@@ -41,18 +41,15 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 
-	pool, err := db.Open(ctx, logger, db.ConfigFromEnv("stayflow_catalog", "catalog"))
+	pool, schema, err := db.OpenService(ctx, logger, "stayflow_catalog", "catalog", catalog.Migrate)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
-	if err := catalog.Migrate(ctx, pool); err != nil {
-		return err
-	}
 
 	bookingsClient := clients.New(env.String("BOOKINGS_URL", "http://localhost:8083"), internalToken, 5*time.Second)
 	authManager := auth.NewManager(jwtSecret, env.Duration("JWT_TTL", 24*time.Hour))
-	server := catalog.NewServer(catalog.NewStore(pool), authManager, internalToken, bookingsClient, logger)
+	server := catalog.NewServer(catalog.NewStoreInSchema(pool, schema), authManager, internalToken, bookingsClient, logger)
 	handler := httpx.Chain(server.Routes(), httpx.RequestID(), httpx.AccessLog(logger), httpx.Recoverer(logger))
 	return httpx.Serve(ctx, ":"+env.String("PORT", "8082"), handler, logger)
 }

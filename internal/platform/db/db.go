@@ -24,27 +24,36 @@ import (
 )
 
 type Config struct {
-	Host     string
-	Port     int
-	User     string
-	Password string
-	Database string
-	AppName  string
+	Host                   string
+	Port                   int
+	User                   string
+	Password               string
+	Database               string
+	AppName                string
+	External               bool
+	TrustServerCertificate bool
 }
 
-// ConfigFromEnv reads DB_HOST, DB_PORT, DB_USER, DB_PASSWORD and DB_NAME.
+// ConfigFromEnv reads connection settings and whether the schema is managed externally.
 func ConfigFromEnv(defaultDatabase, appName string) Config {
 	return Config{
-		Host:     env.String("DB_HOST", "localhost"),
-		Port:     env.Int("DB_PORT", 1433),
-		User:     env.String("DB_USER", "sa"),
-		Password: env.String("DB_PASSWORD", ""),
-		Database: env.String("DB_NAME", defaultDatabase),
-		AppName:  appName,
+		Host:                   env.String("DB_HOST", "localhost"),
+		Port:                   env.Int("DB_PORT", 1433),
+		User:                   env.String("DB_USER", "sa"),
+		Password:               env.String("DB_PASSWORD", ""),
+		Database:               env.String("DB_NAME", defaultDatabase),
+		AppName:                appName,
+		External:               env.Bool("DB_EXTERNAL", false),
+		TrustServerCertificate: env.Bool("DB_TRUST_SERVER_CERTIFICATE", false),
 	}
 }
 
 var identifierRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// Qualify returns a quoted SQL Server table name.
+func Qualify(schema, table string) string {
+	return "[" + strings.ReplaceAll(schema, "]", "]]") + "].[" + strings.ReplaceAll(table, "]", "]]") + "]"
+}
 
 func DSN(cfg Config, database string) string {
 	u := &url.URL{
@@ -55,6 +64,10 @@ func DSN(cfg Config, database string) string {
 	q := url.Values{}
 	q.Set("database", database)
 	q.Set("encrypt", "disable")
+	if cfg.External {
+		q.Set("encrypt", "true")
+		q.Set("TrustServerCertificate", strconv.FormatBool(cfg.TrustServerCertificate))
+	}
 	q.Set("connection timeout", "10")
 	if cfg.AppName != "" {
 		q.Set("app name", cfg.AppName)
@@ -63,11 +76,13 @@ func DSN(cfg Config, database string) string {
 	return u.String()
 }
 
-// Open ensures that the target database exists, then returns a ready pool.
-// It retries for up to ~90 seconds so services can start alongside SQL Server.
+// Open returns a ready pool, provisioning the database only in local mode.
 func Open(ctx context.Context, logger *slog.Logger, cfg Config) (*sql.DB, error) {
 	if !identifierRe.MatchString(cfg.Database) {
 		return nil, fmt.Errorf("invalid database name %q", cfg.Database)
+	}
+	if cfg.External {
+		return openWithRetry(ctx, logger, cfg, cfg.Database, cfg.Database)
 	}
 	master, err := openWithRetry(ctx, logger, cfg, "master", "master")
 	if err != nil {
@@ -81,6 +96,24 @@ func Open(ctx context.Context, logger *slog.Logger, cfg Config) (*sql.DB, error)
 		logger.Warn("close master connection", "error", err)
 	}
 	return openWithRetry(ctx, logger, cfg, cfg.Database, cfg.Database)
+}
+
+// OpenService prepares a local service database or uses an existing service
+// schema without running local bootstrap migrations.
+func OpenService(ctx context.Context, logger *slog.Logger, defaultDatabase, service string, migrate func(context.Context, *sql.DB) error) (*sql.DB, string, error) {
+	cfg := ConfigFromEnv(defaultDatabase, service)
+	pool, err := Open(ctx, logger, cfg)
+	if err != nil {
+		return nil, "", err
+	}
+	if cfg.External {
+		return pool, service, nil
+	}
+	if err := migrate(ctx, pool); err != nil {
+		_ = pool.Close()
+		return nil, "", err
+	}
+	return pool, "dbo", nil
 }
 
 func openWithRetry(ctx context.Context, logger *slog.Logger, cfg Config, database, logName string) (*sql.DB, error) {
