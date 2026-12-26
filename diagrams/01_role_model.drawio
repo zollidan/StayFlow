@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" agent="StayFlow generator" version="24.0.0" type="device">
+  <diagram id="page-f41738313f06" name="Ролевая модель организационной структуры StayFlow">
+    <mxGraphModel dx="1600" dy="980" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="980" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Модель организационной структуры StayFlow в терминах ролей" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontColor=#0F172A;fontStyle=1;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="12" width="1500" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Внутренние роли (identity.users.role_code) и внешний участник. Операционная деятельность + тактическое управление." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontColor=#475569;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="48" width="1540" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="titleline" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#CBD5E1;strokeColor=none;strokeWidth=1.5;fontSize=13;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="78" width="1540" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="band_tact" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF2FF;strokeColor=#818CF8;strokeWidth=1.2;fontSize=13;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="40" y="95" width="1520" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="band_tact_title" value="ТАКТИЧЕСКОЕ УПРАВЛЕНИЕ" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=11;fontColor=#4338CA;fontStyle=1;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="55" y="100" width="420" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="band_ops" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#4ADE80;strokeWidth=1.2;fontSize=13;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="40" y="245" width="1000" height="570" as="geometry" />
+        </mxCell>
+        <mxCell id="band_ops_title" value="ОПЕРАЦИОННАЯ ДЕЯТЕЛЬНОСТЬ" style="text;html=1;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=11;fontColor=#15803D;fontStyle=1;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="700" y="250" width="325" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="band_ext" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#FB923C;strokeWidth=1.2;fontSize=13;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="245" width="500" height="570" as="geometry" />
+        </mxCell>
+        <mxCell id="band_ext_title" value="ВНЕШНИЙ КОНТУР" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=11;fontColor=#C2410C;fontStyle=1;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1075" y="250" width="260" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="role_mgr" value="РУКОВОДИТЕЛЬ ОПЕРАЦИОННОЙ ДЕЯТЕЛЬНОСТИ (operations_manager)&lt;br&gt;Тактическое управление: KPI, отчётность за 7 / 30 / 90 дней, контроль очереди исключений и SLA (режим read-only)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#4338CA;strokeColor=#312E81;strokeWidth=1.5;fontSize=13;fontColor=#FFFFFF;align=center;verticalAlign=middle;fontStyle=1;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="390" y="112" width="800" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="mgr_note" value="Тактический уровень:&lt;br&gt;анализ и планирование,&lt;br&gt;не участвует в операциях" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=11;fontColor=#4338CA;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1210" y="112" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="role_guest" value="ГОСТЬ (guest)&lt;br&gt;&lt;br&gt;• регистрация и вход по логину/паролю&lt;br&gt;• поиск номеров: город, даты, гости&lt;br&gt;• бронирование с резервом 15 минут&lt;br&gt;• оплата и просмотр своих броней&lt;br&gt;• создание обращений в поддержку" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="65" y="300" width="270" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="role_hotel" value="ПРЕДСТАВИТЕЛЬ ОТЕЛЯ&lt;br&gt;(hotel_representative)&lt;br&gt;&lt;br&gt;• управление своими отелями и номерами&lt;br&gt;• черновики: вместимость, тариф&lt;br&gt;• отправка карточек на модерацию&lt;br&gt;• удаление неиспользованного черновика" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="355" y="300" width="275" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="role_moder" value="МОДЕРАТОР (moderator)&lt;br&gt;&lt;br&gt;• очередь модерации (pending)&lt;br&gt;• публикация карточек (approve)&lt;br&gt;• отклонение с указанием причины&lt;br&gt;• контроль качества предложений" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="675" y="300" width="270" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="role_oper" value="ОПЕРАТОР БРОНИРОВАНИЙ&lt;br&gt;(booking_operator)&lt;br&gt;&lt;br&gt;• очередь платёжных исключений&lt;br&gt;• закрытие исключений (close)&lt;br&gt;• оформление возвратов (refund)&lt;br&gt;• отмена броней, просмотр всех броней и платежей" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="205" y="560" width="290" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="role_supp" value="СПЕЦИАЛИСТ ПОДДЕРЖКИ (support)&lt;br&gt;&lt;br&gt;• обработка обращений гостей&lt;br&gt;• статусы: open → in_progress → resolved / rejected&lt;br&gt;• комментарий решения&lt;br&gt;• отмена броней" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="555" y="560" width="290" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_pay" value="ПЛАТЁЖНЫЙ ПРОВАЙДЕР&lt;br&gt;(внешний модуль, mock-provider)&lt;br&gt;&lt;br&gt;• приём платежей: succeeded / failed&lt;br&gt;• подписанные вебхуки (HMAC-SHA256)&lt;br&gt;• возвраты по заявке (refund)&lt;br&gt;• контракт: REST/OpenAPI + webhook" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="330" width="440" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_infra" value="ИНФРАСТРУКТУРНЫЕ СЕРВИСЫ&lt;br&gt;&lt;br&gt;SQL Server · Go-микросервисы · React SPA&lt;br&gt;Docker · интеграционный слой outbox / inbox" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=middle;fontStyle=0;fontFamily=Arial;dashed=1;dashPattern=7 5;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="590" width="300" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="legend1" value="Сплошная стрелка — взаимодействие в бизнес-процессе; штриховая — поток событий/исключений." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=11;fontColor=#475569;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="40" y="835" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="legend2" value="Коды ролей соответствуют identity.users.role_code; права ролей — в матрице доступа README и проверяются JWT-middleware сервисов." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=11;fontColor=#475569;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="40" y="862" width="1100" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="legend3" value="Тактическое управление: operations_manager (отчётность, KPI, контроль исключений). Операционная деятельность: guest, hotel_representative, moderator, booking_operator, support." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=11;fontColor=#475569;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="40" y="889" width="1100" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="оплата, вебхуки" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2410C;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="role_guest" target="ext_pay">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="200" y="224" />
+              <mxPoint x="1310" y="224" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" value="обращения" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#15803D;strokeWidth=1.8;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.3;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="role_guest" target="role_supp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="146" y="520" />
+              <mxPoint x="520" y="520" />
+              <mxPoint x="520" y="650" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" value="на модерацию" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#15803D;strokeWidth=1.8;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="role_hotel" target="role_moder">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" value="возврат / эскалация" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#15803D;strokeWidth=1.8;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.35;exitDx=0;exitDy=0;entryX=1;entryY=0.35;entryDx=0;entryDy=0;" edge="1" parent="1" source="role_supp" target="role_oper">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="платёжные события / исключения" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2410C;strokeWidth=1.8;dashed=1;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.8;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="ext_pay" target="role_oper">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1442" y="775" />
+              <mxPoint x="350" y="775" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

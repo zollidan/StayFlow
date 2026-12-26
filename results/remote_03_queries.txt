@@ -1,0 +1,88 @@
+﻿--- result (3 rows) ---
+hotel_id hotel_name     city   room_id room_number capacity nightly_rate nights total_amount
+-------- ----------     ----   ------- ----------- -------- ------------ ------ ------------
+      34 Отель «Казань» Казань      99 101                2      6450,00      3     19350,00
+      34 Отель «Казань» Казань     100 102                2      7350,00      3     22050,00
+      34 Отель «Казань» Казань     101 201                3      8550,00      3     25650,00
+--- result (4 rows) ---
+hotel_id hotel_name  city   room_id room_number capacity nightly_rate status    rejection_reason updated_at         
+-------- ----------  ----   ------- ----------- -------- ------------ ------    ---------------- ----------         
+       1 Отель Север Москва       1 101                2      6500,00 published                  25.12.2026 14:59:23
+       1 Отель Север Москва       2 102                2      7200,00 published                  25.12.2026 14:59:23
+       1 Отель Север Москва       3 103                3      8500,00 pending                    25.12.2026 14:59:23
+       1 Отель Север Москва       4 D01                2      5000,00 draft                      25.12.2026 14:59:23
+--- result (1 rows) ---
+room_id hotel_name  city   room_number capacity nightly_rate status  updated_at         
+------- ----------  ----   ----------- -------- ------------ ------  ----------         
+      3 Отель Север Москва 103                3      8500,00 pending 25.12.2026 14:59:23
+--- result (3 rows) ---
+hotel_id hotel_name     total_bookings confirmed_bookings cancelled_bookings pending_bookings confirmed_amount
+-------- ----------     -------------- ------------------ ------------------ ---------------- ----------------
+       1 Отель Север                 1                  1                  0                0         19500,00
+      34 Отель «Казань»              1                  1                  0                0         12900,00
+       2 Отель Парк                  1                  0                  0                1             0,00
+--- result (1 rows) ---
+payment_id booking_id hotel_name room_number booking_status  provider_ref      amount currency payment_status failure_code     
+---------- ---------- ---------- ----------- --------------  ------------      ------ -------- -------------- ------------     
+         3          2 Отель Парк 201         pending_payment demo-failed-003 11200,00 RUB      failed         provider_declined
+--- result (1 rows) ---
+ticket_id booking_id guest_login assigned_support_login subject                 status created_at          updated_at         
+--------- ---------- ----------- ---------------------- -------                 ------ ----------          ----------         
+        1          1 guest1      support                Уточнить условия заезда open   25.12.2026 14:59:26 25.12.2026 14:59:26
+--- result (1 rows) ---
+booking_id guest_user_id room_id hotel_id hotel_name     room_number check_in           check_out          guest_count nightly_rate
+---------- ------------- ------- -------- ----------     ----------- --------           ---------          ----------- ------------
+         4             1      99       34 Отель «Казань» 101         03.02.2027 0:00:00 05.02.2027 0:00:00           2      6450,00
+--- result (1 rows) ---
+room_id hotel_id hotel_name  room_number capacity nightly_rate status created_at         
+------- -------- ----------  ----------- -------- ------------ ------ ----------         
+    345        1 Отель Север D8F8346            2      6100,00 draft  25.12.2026 14:59:44
+--- result (1 rows) ---
+payment_id booking_id provider_ref            amount currency status  booking_status  hold_until         
+---------- ---------- ------------            ------ -------- ------  --------------  ----------         
+         5          5 demo-pay-3CA8F550680B 12900,00 RUB      pending pending_payment 25.12.2026 15:14:45
+--- result (1 rows) ---
+ticket_id booking_id guest_login assigned_login subject               status created_at         
+--------- ---------- ----------- -------------- -------               ------ ----------         
+        2          1 guest1      support        Уточнить время заезда open   25.12.2026 14:59:45
+--- result (1 rows) ---
+room_id room_number old_nightly_rate new_nightly_rate status updated_at         
+------- ----------- ---------------- ---------------- ------ ----------         
+      4 D01                  5000,00          7000,00 draft  25.12.2026 14:59:45
+--- result (1 rows) ---
+room_id room_number old_status new_status updated_at         
+------- ----------- ---------- ---------- ----------         
+      4 D01         draft      pending    25.12.2026 14:59:46
+--- result (1 rows) ---
+room_id room_number old_status new_status updated_at         
+------- ----------- ---------- ---------- ----------         
+      3 103         pending    published  25.12.2026 14:59:46
+--- result (1 rows) ---
+ticket_id old_status new_status  assigned_user_id resolution_note                                 updated_at         
+--------- ---------- ----------  ---------------- ---------------                                 ----------         
+        1 open       in_progress                6 Обращение взято в работу специалистом поддержки 25.12.2026 14:59:46
+--- result (1 rows) ---
+payment_id status exception_code exception_resolved_at resolved_by_user_id resolution_note                                                                
+---------- ------ -------------- --------------------- ------------------- ---------------                                                                
+         3 failed payment_failed 25.12.2026 14:59:47                     5 Исключение закрыто оператором: гость уведомлён, предложена новая попытка оплаты
+--- result (1 rows) ---
+booking_id old_status new_status cancelled_at        cancellation_reason                           
+---------- ---------- ---------- ------------        -------------------                           
+         1 confirmed  cancelled  25.12.2026 14:59:48 Отмена по запросу гостя (обработка поддержкой)
+--- result (1 rows) ---
+booking_id old_status      new_status confirmed_payment_id
+---------- ----------      ---------- --------------------
+         2 pending_payment confirmed                     2
+--- result (1 rows) ---
+room_id hotel_id room_number status
+------- -------- ----------- ------
+      4        1 D01         draft
+--- result (1 rows) ---
+info                                                 draft_left
+----                                                 ----------
+Осталось черновиков после DELETE (внутри транзакции)          0
+--- result (1 rows) ---
+event_id                        provider_ref   received_at        
+--------                        ------------   -----------        
+evt-retention-demo-D76C75B00719 demo-retention 27.08.2026 14:59:51
+Executed batches: 21

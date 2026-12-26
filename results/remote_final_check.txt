@@ -1,0 +1,64 @@
+﻿=== DB info ===
+db         : PL_26_4
+login_name : ivankoviv
+version    : Microsoft SQL Server 2019 (RTM) - 15.0.2000.5 (X64) 
+             	Sep 24 2019 13:48:23 
+             	Copyright (C) 2019 Microsoft Corporation
+             	Standard Edition (64-bit) on Windows Server 2022 Standard 10.0 <X64> (Build 20348: ) (Hypervisor)
+             
+checked_at : 25.12.2026 18:13:16
+=== tables and rows ===
+schema_name table_name             rows_count
+----------- ----------             ----------
+bookings    bookings                        3
+catalog     cities                        112
+catalog     hotels                        115
+catalog     rooms                         344
+ext_payment outbox                          1
+ext_payment payment_intents                 1
+ext_payment refunds                         0
+identity    users                           7
+integration api_clients                     1
+integration inbox                           1
+integration outbox                          2
+integration sync_log                        8
+integration sync_state                      2
+payments    payment_webhook_events          0
+payments    payments                        4
+support     support_tickets                 1
+=== procedures, views, triggers ===
+schema_name name                     type_desc           
+----------- ----                     ---------           
+integration usp_ReceivePaymentEvents SQL_STORED_PROCEDURE
+integration usp_SyncAll              SQL_STORED_PROCEDURE
+integration usp_SyncPaymentOutbox    SQL_STORED_PROCEDURE
+payments    trg_payments_outbox      SQL_TRIGGER         
+integration v_api_outbound_events    VIEW                
+integration v_payment_intent_export  VIEW
+=== demo sync: payment / booking ===
+payment_id booking_id provider_ref         amount payment_status booking_status confirmed_payment_id
+---------- ---------- ------------         ------ -------------- -------------- --------------------
+         4          3 sync-demo-50795061 12900,00 succeeded      confirmed                         4
+=== demo sync: ext_payment.payment_intents ===
+intent_id idempotency_key booking_id status    provider_ref      
+--------- --------------- ---------- ------    ------------      
+        1 payment:4                3 succeeded sync-demo-50795061
+=== integration.sync_log (last 10) ===
+log_id sync_name                   direction rows_processed status  error_text
+------ ---------                   --------- -------------- ------  ----------
+     8 ext_payment_events_to_inbox inbound                0 success           
+     7 outbox_to_ext_payment       outbound               0 success           
+     6 ext_payment_events_to_inbox inbound                0 success           
+     5 outbox_to_ext_payment       outbound               1 success           
+     4 ext_payment_events_to_inbox inbound                1 success           
+     3 outbox_to_ext_payment       outbound               0 success           
+     2 ext_payment_events_to_inbox inbound                0 success           
+     1 outbox_to_ext_payment       outbound               1 success
+=== ext_payment.outbox ===
+outbox_id event_id               provider_ref       event_type        status attempts sent_at            
+--------- --------               ------------       ----------        ------ -------- -------            
+        1 evt-sync-demo-50795061 sync-demo-50795061 payment.succeeded sent          2 25.12.2026 14:59:38
+=== integration.inbox ===
+inbox_id message_id             event_type        status    received_at         processed_at        error_text
+-------- ----------             ----------        ------    -----------         ------------        ----------
+       1 evt-sync-demo-50795061 payment.succeeded processed 25.12.2026 14:59:38 25.12.2026 14:59:38

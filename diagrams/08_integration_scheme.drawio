@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" agent="StayFlow generator" version="24.0.0" type="device">
+  <diagram id="page-013538a9cfa3" name="Техническая реализация интеграции StayFlow и внешнего платёжного модуля">
+    <mxGraphModel dx="1700" dy="980" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="980" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Техническая реализация интеграции: синхронизация ядра StayFlow и внешнего платёжного модуля" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontColor=#0F172A;fontStyle=1;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="12" width="1640" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="БД PL_26_4 (93.180.33.27:1433): триггеры + transactional outbox + процедуры по расписанию. Внешний модуль размещён в схеме ext_payment этой же БД (вариант «между двумя схемами одной БД»)." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=11;fontColor=#475569;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="48" width="1640" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="titleline" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#CBD5E1;strokeColor=none;strokeWidth=1.5;fontSize=13;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="78" width="1640" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="zone_core" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0F9FF;strokeColor=#0369A1;strokeWidth=2;fontSize=13;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="110" width="420" height="690" as="geometry" />
+        </mxCell>
+        <mxCell id="zone_core_title" value="ЯДРО StayFlow&lt;br&gt;(схемы identity, catalog, bookings, payments, support)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontColor=#075985;fontStyle=1;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="45" y="116" width="390" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="zone_int" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#6D28D9;strokeWidth=2;fontSize=13;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="480" y="110" width="640" height="690" as="geometry" />
+        </mxCell>
+        <mxCell id="zone_int_title" value="ИНТЕГРАЦИОННЫЙ СЛОЙ — схема integration (БД PL_26_4)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontColor=#5B21B6;fontStyle=1;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="495" y="116" width="610" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="zone_ext" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2;fontSize=13;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;dashed=1;dashPattern=7 5;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="110" width="510" height="690" as="geometry" />
+        </mxCell>
+        <mxCell id="zone_ext_title" value="ВНЕШНИЙ МОДУЛЬ — схема ext_payment&lt;br&gt;(в PL_26_4; в production — БД/сервис провайдера)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontColor=#C2410C;fontStyle=1;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1175" y="116" width="480" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="t_payments" value="&lt;div style=&quot;text-align:center;font-weight:bold;font-size:12px;line-height:18px&quot;&gt;payments.payments (шаг 1 и 5)&lt;/div&gt;&lt;hr style=&quot;margin:3px 0&quot;&gt;&lt;div style=&quot;text-align:left;font-family:Consolas,monospace;font-size:11px;line-height:16px&quot;&gt;PK  payment_id            int IDENTITY&lt;/div&gt;&lt;div style=&quot;text-align:left;font-family:Consolas,monospace;font-size:11px;line-height:16px&quot;&gt;FK  booking_id            int → bookings.booking_id&lt;/div&gt;&lt;div style=&quot;text-align:left;font-family:Consolas,monospace;font-size:11px;line-height:16px&quot;&gt;UQ  provider_ref          nvarchar(100)&lt;/div&gt;&lt;div style=&quot;text-align:left;font-family:Consolas,monospace;font-size:11px;line-height:16px&quot;&gt;     amount, currency      decimal(12,2), char(3)&lt;/div&gt;&lt;div style=&quot;text-align:left;font-family:Consolas,monospace;font-size:11px;line-height:16px&quot;&gt;     status                pending|succeeded|failed|refunded&lt;/div&gt;&lt;div style=&quot;text-align:left;font-family:Consolas,monospace;font-size:11px;line-height:16px&quot;&gt;     exception_code        nvarchar(64) NULL&lt;/div&gt;&lt;div style=&quot;text-align:left;font-family:Consolas,monospace;font-size:11px;line-height:16px&quot;&gt;     exception_resolved_at datetime2 NULL&lt;/div&gt;&lt;div style=&quot;text-align:left;font-family:Consolas,monospace;font-size:11px;line-height:16px&quot;&gt;     updated_at            datetime2&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=1.5;fontSize=13;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontStyle=0;container=1;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="55" y="170" width="370" height="168" as="geometry" />
+        </mxCell>
+        <mxCell id="trg_outbox" value="Триггер trg_payments_outbox (AFTER INSERT, UPDATE)&lt;br&gt;INSERT integration.outbox: JSON (payment_id, booking_id,&lt;br&gt;amount, currency, status, provider_ref, updated_at)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=1.8;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="55" y="380" width="370" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="t_webhooks" value="payments.payment_webhook_events (журнал вебхуков)&lt;br&gt;UQ event_id · provider_ref · payload · processing_result" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#64748B;strokeWidth=1.4;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="55" y="480" width="370" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="t_core_note" value="Остальные схемы ядра: identity · catalog · bookings · support&lt;br&gt;используются для проверки прав, расчёта брони&lt;br&gt;и формирования управленческой отчётности" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.2;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;dashed=1;dashPattern=7 5;" vertex="1" parent="1">
+          <mxGeometry x="55" y="590" width="370" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="i_outbox" value="integration.outbox — шаг 1&lt;br&gt;очередь исходящих событий (JSON)&lt;br&gt;PK outbox_id · event_type · payload&lt;br&gt;status pending→processing→sent/failed · attempts&lt;br&gt;created_at · processed_at · remaining_attempts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=1.8;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="510" y="160" width="270" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="i_inbox" value="integration.inbox — шаг 4&lt;br&gt;входящие события (JSON)&lt;br&gt;PK inbox_id · UQ message_id (= event_id)&lt;br&gt;status received→processing→processed/failed&lt;br&gt;payload · received_at · processed_at · error_text" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=1.8;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="810" y="160" width="270" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="i_p1" value="integration.usp_SyncPaymentOutbox — шаг 2&lt;br&gt;• SELECT outbox WHERE status IN ('pending','failed')&lt;br&gt;• «POST /v1/payment-intents» → INSERT&lt;br&gt;  ext_payment.payment_intents (idempotency_key)&lt;br&gt;• UPDATE outbox SET status='sent'&lt;br&gt;• INSERT integration.sync_log (outbound)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=1.8;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="510" y="330" width="270" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="i_p2" value="integration.usp_ReceivePaymentEvents — шаг 5&lt;br&gt;• SELECT ext_payment.outbox WHERE status='pending'&lt;br&gt;• INSERT inbox (UQ message_id) — идемпотентно&lt;br&gt;• обработка: UPDATE payments.payments (status, exception)&lt;br&gt;• UPDATE inbox/outbox SET processed / sent&lt;br&gt;• INSERT integration.sync_log (inbound)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=1.8;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="810" y="330" width="270" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="i_syncall" value="integration.usp_SyncAll&lt;br&gt;EXEC integration.usp_SyncPaymentOutbox;&lt;br&gt;EXEC integration.usp_ReceivePaymentEvents;&lt;br&gt;результат: outbox_sent, inbox_processed, errors" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DDD6FE;strokeColor=#4C1D95;strokeWidth=2;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="590" y="510" width="420" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="i_meta" value="Служебные таблицы интеграции&lt;br&gt;integration.sync_state — курсор (last_sync_at)&lt;br&gt;integration.sync_log — журнал запусков, rows_processed, errors&lt;br&gt;integration.api_clients — ключи, scopes, is_active" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8B5CF6;strokeWidth=1.4;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="500" y="620" width="290" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="i_sched" value="Планировщик: SQL Server Agent job StayFlow_Integration_Sync (каждые 30–60 с)&lt;br&gt;или scripts\Invoke-StayFlowSync.ps1 — внешний планировщик / Windows Task Scheduler" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF9C3;strokeColor=#CA8A04;strokeWidth=1.8;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="480" y="820" width="640" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e_intents" value="ext_payment.payment_intents — шаг 3&lt;br&gt;PK intent_id · UQ idempotency_key&lt;br&gt;booking_id (логическая ссылка ядра, без FK) · amount · currency&lt;br&gt;status pending|succeeded|failed|cancelled · provider_ref" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.8;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1185" y="160" width="460" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="e_outbox" value="ext_payment.outbox — шаг 4&lt;br&gt;PK outbox_id · UQ event_id · provider_ref&lt;br&gt;event_type (payment.succeeded / failed / refunded)&lt;br&gt;payload JSON · status pending→sent · attempts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.8;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1185" y="340" width="460" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="e_refunds" value="ext_payment.refunds (возвраты)&lt;br&gt;PK refund_id · provider_ref · amount · reason · status · created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.8;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1185" y="490" width="460" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e_api" value="Контракт интерфейса: api/payment-provider.openapi.yaml&lt;br&gt;POST /v1/payment-intents · GET /v1/payment-intents/{ref}&lt;br&gt;POST /v1/refunds · webhook POST /api/webhooks/payments (HMAC-SHA256)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFEDD5;strokeColor=#EA580C;strokeWidth=1.6;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1185" y="610" width="460" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="legend1" value="Шаги: 1 — триггер payments → outbox; 2 — usp_SyncPaymentOutbox → API → ext_payment.payment_intents; 3 — результат оплаты → ext_payment.outbox; 4 — приём события → integration.inbox; 5 — usp_ReceivePaymentEvents → UPDATE payments.payments." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontColor=#475569;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="900" width="1640" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="legend2" value="Вариант реализации: «Процедуры по расписанию» + триггеры (transactional outbox). Альтернатива — Apache NiFi + Kafka (QueryDatabaseTable → ConvertRecord → PublishKafkaRecord_2_0 → ConsumeKafkaRecord_2_0 → PutDatabaseRecord)." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontColor=#475569;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="928" width="1640" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6D28D9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_payments" target="trg_outbox">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6D28D9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="trg_outbox" target="i_outbox">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="455" y="416" />
+              <mxPoint x="455" y="210" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6D28D9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="i_outbox" target="i_p1">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2410C;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="i_p1" target="e_intents">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="800" y="390" />
+              <mxPoint x="800" y="295" />
+              <mxPoint x="1135" y="295" />
+              <mxPoint x="1135" y="212" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="e_intents" target="e_outbox">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2410C;strokeWidth=2;dashed=1;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="e_outbox" target="i_inbox">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1150" y="392" />
+              <mxPoint x="1150" y="210" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6D28D9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="i_inbox" target="i_p2">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6D28D9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.8;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="i_p2" target="t_payments">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="795" y="390" />
+              <mxPoint x="795" y="295" />
+              <mxPoint x="351" y="295" />
+              <mxPoint x="351" y="322" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4C1D95;strokeWidth=1.6;dashed=1;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.143;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="i_syncall" target="i_p1">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4C1D95;strokeWidth=1.6;dashed=1;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.857;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="i_syncall" target="i_p2">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s11" value="EXEC integration.usp_SyncAll по расписанию" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#A16207;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=9.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="i_sched" target="i_syncall">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

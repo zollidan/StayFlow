@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" font-family="Arial, Segoe UI, sans-serif">
+<rect x="0" y="0" width="1600" height="960" fill="#FFFFFF"/>
+<text x="36" y="38.8" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#0F172A">Диаграмма развёртывания StayFlow (UML deployment)</text>
+<text x="36" y="66" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="400" fill="#475569">Клиентское устройство, Docker-хост с микросервисами, SQL Server и внешний платёжный модуль; целевое размещение БД PL_26_4 на сервере 93.180.33.27.</text>
+<rect x="30" y="78" width="1540" height="2" rx="0" fill="#CBD5E1" fill-opacity="1" stroke="none" stroke-width="1.5"/>
+<text x="800" y="84.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<rect x="30" y="110" width="300" height="190" rx="0" fill="#F8FAFC" fill-opacity="1" stroke="#334155" stroke-width="2"/>
+<text x="180" y="210.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<text x="48" y="135.2" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#0F172A">&lt;&lt;device&gt;&gt; Браузер пользователя</text>
+<rect x="55" y="160" width="250" height="110" rx="10" fill="#DBEAFE" fill-opacity="1" stroke="#2563EB" stroke-width="1.5"/>
+<text x="180" y="184.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.2" font-weight="400" fill="#0F172A">React SPA StayFlow (TypeScript,</text>
+<text x="180" y="198.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.2" font-weight="400" fill="#0F172A">Vite)</text>
+<text x="180" y="212.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.2" font-weight="400" fill="#0F172A">Гость · представитель отеля ·</text>
+<text x="180" y="226.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.2" font-weight="400" fill="#0F172A">модератор</text>
+<text x="180" y="240.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.2" font-weight="400" fill="#0F172A">оператор · поддержка · руководитель</text>
+<text x="180" y="254.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.2" font-weight="400" fill="#0F172A">HTTPS-клиент к API Gateway</text>
+<rect x="400" y="110" width="760" height="760" rx="0" fill="#F8FAFC" fill-opacity="1" stroke="#334155" stroke-width="2"/>
+<text x="780" y="495.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<text x="421" y="137.2" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#0F172A">&lt;&lt;device&gt;&gt; Docker-хост (Linux, Docker Compose) — StayFlow</text>
+<rect x="430" y="160" width="360" height="80" rx="10" fill="#DCFCE7" fill-opacity="1" stroke="#16A34A" stroke-width="1.5"/>
+<text x="610" y="190.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.2" font-weight="400" fill="#0F172A">API Gateway :8080</text>
+<text x="610" y="204.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.2" font-weight="400" fill="#0F172A">SPA + маршрутизация /api/* · healthcheck /healthz</text>
+<text x="610" y="218.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.2" font-weight="400" fill="#0F172A">X-Request-ID · JSON-ошибки</text>
+<rect x="830" y="160" width="300" height="72" rx="10" fill="#E0E7FF" fill-opacity="1" stroke="#4F46E5" stroke-width="1.5"/>
+<text x="980" y="194" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">identity :8081</text>
+<text x="980" y="207.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">JWT, bcrypt, роли, /api/auth/*</text>
+<rect x="430" y="280" width="230" height="86" rx="10" fill="#D1FAE5" fill-opacity="1" stroke="#059669" stroke-width="1.5"/>
+<text x="545" y="314.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">catalog :8082</text>
+<text x="545" y="327.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">города, отели, номера,</text>
+<text x="545" y="341.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">модерация, поиск</text>
+<rect x="685" y="280" width="230" height="86" rx="10" fill="#DBEAFE" fill-opacity="1" stroke="#2563EB" stroke-width="1.5"/>
+<text x="800" y="314.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">bookings :8083</text>
+<text x="800" y="327.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">поиск, резерв 15 мин,</text>
+<text x="800" y="341.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">отмена, отчёт</text>
+<rect x="940" y="280" width="190" height="86" rx="10" fill="#FFEDD5" fill-opacity="1" stroke="#EA580C" stroke-width="1.5"/>
+<text x="1035" y="314.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">payments :8084</text>
+<text x="1035" y="327.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">платежи, вебхуки,</text>
+<text x="1035" y="341.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">исключения</text>
+<rect x="430" y="410" width="230" height="78" rx="10" fill="#FCE7F3" fill-opacity="1" stroke="#DB2777" stroke-width="1.5"/>
+<text x="545" y="440.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">support :8086</text>
+<text x="545" y="453.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">обращения гостей,</text>
+<text x="545" y="467.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">статусы, решения</text>
+<rect x="470" y="560" width="620" height="110" rx="10" fill="#FEF3C7" fill-opacity="1" stroke="#D97706" stroke-width="1.5"/>
+<text x="780" y="606.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">SQL Server 2022 (контейнер, том mssql_data)</text>
+<text x="780" y="619.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">stayflow_identity · stayflow_catalog · stayflow_bookings · stayflow_payments · stayflow_support</text>
+<text x="780" y="633.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">миграции + seed-данные (7 пользователей, 112 городов, 115 отелей, 344 номера)</text>
+<rect x="1220" y="110" width="350" height="350" rx="0" fill="#FFF7ED" fill-opacity="1" stroke="#EA580C" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1395" y="290.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<text x="1241" y="137.2" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#C2410C">&lt;&lt;external module&gt;&gt; Платёжный провайдер</text>
+<rect x="1240" y="270" width="310" height="92" rx="10" fill="#FFFFFF" fill-opacity="1" stroke="#EA580C" stroke-width="1.5"/>
+<text x="1395" y="300.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">mock-provider :8085 (внешний модуль)</text>
+<text x="1395" y="314" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">POST /provider/payments/{ref}/simulate</text>
+<text x="1395" y="327.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">подписанные вебхуки HMAC-SHA256</text>
+<text x="1395" y="341" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">in-memory хранилище платежей</text>
+<rect x="1240" y="380" width="310" height="70" rx="10" fill="#FFEDD5" fill-opacity="1" stroke="#F97316" stroke-width="1.5"/>
+<text x="1395" y="400.3" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.2" font-weight="400" fill="#0F172A">Контракт: REST/JSON OpenAPI (payment intent,</text>
+<text x="1395" y="413.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.2" font-weight="400" fill="#0F172A">refund)</text>
+<text x="1395" y="425.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.2" font-weight="400" fill="#0F172A">Webhook: payment.succeeded / failed / refunded</text>
+<text x="1395" y="438.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.2" font-weight="400" fill="#0F172A">HMAC-подпись, idempotency key</text>
+<rect x="1220" y="500" width="350" height="290" rx="0" fill="#F0F9FF" fill-opacity="1" stroke="#0369A1" stroke-width="2"/>
+<text x="1395" y="650.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<text x="1241" y="527.2" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#075985">&lt;&lt;device&gt;&gt; 93.180.33.27:1433 — MSSQL</text>
+<rect x="1240" y="550" width="310" height="215" rx="10" fill="#E0F2FE" fill-opacity="1" stroke="#0284C7" stroke-width="1.5"/>
+<text x="1395" y="609.3" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">База данных PL_26_4 (учебный проект)</text>
+<text x="1395" y="622.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">схемы: identity, catalog, bookings,</text>
+<text x="1395" y="635.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">payments, support</text>
+<text x="1395" y="648.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">+ integration (outbox, inbox, sync_state,</text>
+<text x="1395" y="662.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">sync_log)</text>
+<text x="1395" y="675.3" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">+ ext_payment (таблицы внешнего модуля)</text>
+<text x="1395" y="688.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A"></text>
+<text x="1395" y="701.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">Синхронизация: триггеры → outbox →</text>
+<text x="1395" y="714.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">integration.usp_SyncAll (по расписанию)</text>
+<text x="36" y="901.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#475569">Клиент работает только через API Gateway (same-origin SPA). Внутренние сервисы доступны только во внутренней Docker-сети.</text>
+<text x="36" y="929.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#475569">Для сдачи проекта схема БД разворачивается в PL_26_4 на 93.180.33.27; взаимодействие с внешним модулем — через integration-слой (задание 3).</text>
+<polyline points="305,215 430,200" fill="none" stroke="#334155" stroke-width="2"/>
+<polygon points="430,200 421.6,205.5 420.5,196.6" fill="#334155"/>
+<rect x="328.2" y="175.5" width="77.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="367" y="188.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">HTTPS /api/*</text>
+<polyline points="790,188 830,185.2" fill="none" stroke="#334155" stroke-width="1.8"/>
+<polygon points="830,185.2 821.3,190.3 820.7,181.3" fill="#334155"/>
+<polyline points="538,240 545,280" fill="none" stroke="#334155" stroke-width="1.8"/>
+<polygon points="545,280 539,271.9 547.9,270.4" fill="#334155"/>
+<polyline points="628,240 628,255 800,255 800,280" fill="none" stroke="#334155" stroke-width="1.8"/>
+<polygon points="800,280 795.5,271 804.5,271" fill="#334155"/>
+<polyline points="718,240 718,266 1035,266 1035,280" fill="none" stroke="#334155" stroke-width="1.8"/>
+<polygon points="1035,280 1030.5,271 1039.5,271" fill="#334155"/>
+<polyline points="430,232 410,232 410,449 430,449" fill="none" stroke="#334155" stroke-width="1.5"/>
+<polygon points="430,449 421,453.5 421,444.5" fill="#334155"/>
+<polyline points="430,353.1 405,353 405,525 520,525 519.6,560" fill="none" stroke="#334155" stroke-width="1.5"/>
+<polygon points="519.6,560 515.2,550.9 524.2,551.1" fill="#334155"/>
+<polyline points="545,488 544.4,560" fill="none" stroke="#334155" stroke-width="1.5"/>
+<polygon points="544.4,560 540,551 549,551" fill="#334155"/>
+<polyline points="800,366 798.6,560" fill="none" stroke="#334155" stroke-width="1.5"/>
+<polygon points="798.6,560 794.2,551 803.2,551" fill="#334155"/>
+<polyline points="1035,366 1034.2,560" fill="none" stroke="#334155" stroke-width="1.5"/>
+<polygon points="1034.2,560 1029.7,551 1038.7,551" fill="#334155"/>
+<polyline points="860,232 860,248 925,248 925,535 922.6,560" fill="none" stroke="#334155" stroke-width="1.5"/>
+<polygon points="922.6,560 919,550.6 927.9,551.5" fill="#334155"/>
+<polyline points="1130,323 1240,316" fill="none" stroke="#C2410C" stroke-width="1.8"/>
+<polygon points="1240,316 1231.3,321.1 1230.7,312.1" fill="#C2410C"/>
+<polygon points="1130,323 1138.7,317.9 1139.3,326.9" fill="#C2410C"/>
+<rect x="1142.4" y="300.5" width="85.1" height="29" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1185" y="313.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#0F172A">HTTP :8085</text>
+<text x="1185" y="325.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#0F172A">webhook (HMAC)</text>
+<polyline points="1090,615 1240,614.5" fill="none" stroke="#0369A1" stroke-width="1.8" stroke-dasharray="6 4"/>
+<polygon points="1240,614.5 1231,619 1231,610" fill="#0369A1"/>
+<rect x="1091.4" y="581.5" width="147.2" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1165" y="594.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">миграции / перенос схемы</text>
+</svg>

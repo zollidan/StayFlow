@@ -1,0 +1,138 @@
+﻿<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Отчет Задание 3</title>
+<style>
+body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.25;margin:2cm 1.7cm}
+h1{font-size:18pt;text-align:center;margin:6pt 0}
+h2{font-size:15pt;margin:18pt 0 6pt;border-bottom:1px solid #888}
+h3{font-size:13pt;margin:12pt 0 4pt}
+p{margin:4pt 0;text-align:justify}
+table{border-collapse:collapse;width:100%;margin:6pt 0 10pt}
+th,td{border:1px solid #777;padding:3pt 4pt;font-size:9.5pt;vertical-align:top}
+th{background:#e8eef5;font-weight:bold}
+.small{font-size:9pt;color:#444}
+.center{text-align:center}
+.fig{text-align:center;margin:8pt 0 12pt}
+.fig img{width:16.5cm}
+.fig .cap{font-size:9.5pt;font-style:italic;margin-top:3pt}
+pre{font-family:Consolas,monospace;font-size:8pt;background:#f6f8fa;border:1px solid #ccc;padding:5pt;white-space:pre-wrap}
+.title-page{text-align:center;margin-top:2cm}
+.title-page h1{font-size:20pt}
+.title-page .meta{margin-top:2cm;font-size:13pt;line-height:1.6}
+.pagebreak{page-break-before:always}
+</style></head><body>
+
+<div class="title-page">
+<p class="center">Министерство науки и высшего образования Российской Федерации<br>
+Федеральное государственное бюджетное образовательное учреждение высшего образования<br>
+«Российский экономический университет имени Г.В. Плеханова»</p>
+<p class="center">Высшая школа кибертехнологий, математики и статистики<br>Кафедра прикладной информатики и информационной безопасности</p>
+<h1>ОТЧЁТ ПО ЗАДАНИЮ 3</h1>
+<p class="center"><b>Техническая реализация взаимодействия основного и внешнего модулей StayFlow</b></p>
+<p class="center">Синхронизация базы данных ядра и внешнего платёжного модуля в PL_26_4</p>
+<div class="meta">
+<p>Выполнили: Акритас Владимир, Федосов Степан, Иванков Иван; вариант 4</p>
+<p>Сервер: 93.180.33.27:1433, БД PL_26_4, MS SQL Server 2019 Standard</p>
+<p>Логин: ivankoviv (db_owner)</p>
+</div>
+</div>
+
+<div class="pagebreak"></div>
+<h2>1. Выбор варианта организации взаимодействия</h2>
+<p>Для технической реализации взаимодействия основного продукта (ядра StayFlow) и внешнего модуля M1 «Платёжный модуль» выбран вариант <b>«процедуры, запускаемые по расписанию» + триггеры (transactional outbox)</b>. Синхронизация выполняется в одной базе данных PL_26_4 между схемами ядра (payments, bookings), интеграционной схемой integration и схемой внешнего модуля ext_payment — это прямо предусмотрено заданием («как вариант можно организовать взаимодействие между двумя схемами одной базы данных»).</p>
+<p class="tcap">Таблица 1 — Сравнение вариантов организации взаимодействия</p>
+<table>
+<tr><th>Вариант</th><th>Суть</th><th>Применимость в работе</th></tr>
+<tr><td>Процедуры по расписанию + триггеры (выбран)</td><td>Триггер на payments.payments пишет событие в integration.outbox; процедура usp_SyncAll по расписанию доставляет события во внешний модуль и забирает входящие события в integration.inbox</td><td><b>Реализовано и выполнено</b> на PL_26_4 (93.180.33.27). Не требует дополнительной инфраструктуры, использует только MS SQL Server; поддерживает идемпотентность, ретраи, журнал</td></tr>
+<tr><td>Обмен сообщениями: Apache NiFi + Kafka (описан в методичке)</td><td>NiFi: QueryDatabaseTable → ConvertRecord → PublishKafkaRecord_2_0; обратно ConsumeKafkaRecord_2_0 → PutDatabaseRecord</td><td>Не развёрнут (нет доступа к брокеру/отдельным серверам под NiFi и Kafka). Контракт JSON и таблицы outbox/inbox совместимы с NiFi; конфигурация потока приведена в разделе 5</td></tr>
+<tr><td>Триггеры / CDC</td><td>SQL Server CDC или триггеры с прямой записью в связанные таблицы</td><td>Триггеры использованы в составе выбранного варианта (outbox); CDC не требуется, так как обмен идёт по контракту событий, а не копированием всех изменений</td></tr>
+<tr><td>API / OpenAPI</td><td>Ядро вызывает REST API модуля, модуль присылает вебхуки</td><td>Использовано как <b>контракт</b> интерфейса (api/payment-provider.openapi.yaml); в учебной БД вызов API эмулируется процедурой usp_SyncPaymentOutbox (INSERT/MERGE в ext_payment.payment_intents), приём вебхука — процедурой usp_ReceivePaymentEvents</td></tr>
+</table>
+
+<h2>2. Архитектура технического решения</h2>
+<p>Взаимодействие построено по схеме transactional outbox / inbox. Исходящие и входящие события хранятся в БД в виде JSON, что обеспечивает устойчивость к сбоям (событие не теряется при ошибке доставки), идемпотентность и возможность повторной обработки.</p>
+<div class="fig"><img src="../diagrams/08_integration_scheme.png" alt="Схема интеграции"><div class="cap">Рисунок 2.1 — Схема технической реализации взаимодействия ядра StayFlow и внешнего платёжного модуля (файл 08_integration_scheme.drawio)</div></div>
+<p class="tcap">Таблица 2 — Шаги синхронизации и объекты базы данных</p>
+<table>
+<tr><th>Шаг</th><th>Объект / механизм</th><th>Описание</th></tr>
+<tr><td>1</td><td>Триггер payments.trg_payments_outbox</td><td>AFTER INSERT, UPDATE на payments.payments: формирует JSON (payment_id, booking_id, provider_ref, amount, currency, status, exception_code, updated_at) и вставляет событие payment.created / payment.succeeded / payment.failed / payment.refunded в integration.outbox со статусом pending</td></tr>
+<tr><td>2</td><td>integration.usp_SyncPaymentOutbox</td><td>Выбирает pending/failed события (attempts &lt; 5, next_attempt_at &lt;= now), выполняет MERGE в ext_payment.payment_intents по idempotency_key = 'payment:' + payment_id (эквивалент POST /v1/payment-intents с Idempotency-Key), переводит outbox в sent, при ошибке — failed с next_attempt_at и last_error; пишет sync_log, sync_state</td></tr>
+<tr><td>3</td><td>ext_payment.payment_intents → ext_payment.outbox</td><td>Внешний модуль хранит намерение (intent_id, idempotency_key, booking_id, amount, currency, status, provider_ref) и формирует событие payment.succeeded / failed / refunded в ext_payment.outbox (payload JSON: event_id, provider_ref, status, amount, currency, occurred_at)</td></tr>
+<tr><td>4</td><td>integration.usp_ReceivePaymentEvents</td><td>Читает ext_payment.outbox (pending/failed), идемпотентно вставляет событие в integration.inbox (UQ message_id = event_id; повторное событие не обрабатывается), проверяет сумму и валюту, обновляет payments.payments и bookings.bookings (confirmed + confirmed_payment_id при успехе и активном резерве; failed + exception_code при ошибке/расхождении; late_success при истёкшем резерве; refunded при возврате), помечает inbox processed и внешний outbox sent, пишет sync_log</td></tr>
+<tr><td>5</td><td>integration.usp_SyncAll</td><td>Единая точка запуска: EXEC usp_SyncPaymentOutbox; EXEC usp_ReceivePaymentEvents; возвращает outbox_sent, inbox_processed, errors; вызывается планировщиком</td></tr>
+</table>
+
+<h2>3. Реализация в базе данных PL_26_4</h2>
+<p class="tcap">Таблица 3 — Объекты базы данных для интеграции</p>
+<table>
+<tr><th>Объект</th><th>Тип</th><th>Назначение</th></tr>
+<tr><td>integration.outbox</td><td>таблица</td><td>Очередь исходящих событий: outbox_id, aggregate_type, aggregate_id, event_type, topic, payload (JSON, CHECK ISJSON), status, attempts, next_attempt_at, created_at, processed_at, last_error</td></tr>
+<tr><td>integration.inbox</td><td>таблица</td><td>Входящие события: inbox_id, message_id (UQ), source, event_type, payload (JSON), status, received_at, processed_at, error_text</td></tr>
+<tr><td>integration.sync_state / sync_log / api_clients</td><td>таблицы</td><td>Курсор синхронизации, журнал запусков и ошибок, реестр внешних клиентов (API-ключи, scopes)</td></tr>
+<tr><td>ext_payment.payment_intents / outbox / refunds</td><td>таблицы</td><td>Хранилище внешнего модуля: платёжные намерения, исходящие события, возвраты</td></tr>
+<tr><td>payments.trg_payments_outbox</td><td>триггер</td><td>Автоматическая запись события в outbox при изменении платежа</td></tr>
+<tr><td>integration.usp_SyncPaymentOutbox, usp_ReceivePaymentEvents, usp_SyncAll</td><td>процедуры</td><td>Исходящая и входящая синхронизация, единая точка запуска</td></tr>
+<tr><td>integration.v_payment_intent_export, v_api_outbound_events</td><td>представления</td><td>Представления данных по контракту API (для внешнего модуля / отчётов)</td></tr>
+</table>
+<p><b>Идемпотентность:</b> исходящее событие — idempotency_key = 'payment:' + payment_id в ext_payment.payment_intents (MERGE); входящее событие — UQ integration.inbox.message_id = event_id, повторная доставка того же event_id не приводит к повторному изменению платежа и брони. <b>Ретраи:</b> при ошибке попытка увеличивается (attempts), статус failed, next_attempt_at = now + 30 × attempts секунд; после 5 попыток запись остаётся failed с текстом ошибки в last_error. <b>Планировщик:</b> SQL Server Agent job StayFlow_Integration_Sync (файл sql/05_agent_job.sql, каждую минуту) или внешний планировщик scripts/Invoke-StayFlowSync.ps1 (проверен, выполняет EXEC integration.usp_SyncAll).</p>
+
+<h2>4. Результаты реального выполнения на сервере 93.180.33.27 (PL_26_4)</h2>
+<p>На сервере последовательно выполнены скрипты 01_PL_26_4_schema.sql (13 пакетов), 02_PL_26_4_seed.sql (12 пакетов), 04_integration.sql (21 пакет), 06_sync_demo.sql (3 пакета), 03_PL_26_4_queries.sql (21 пакет) — все без ошибок. В демонстрационном сценарии созданы бронь booking_id = 3 и платёж payment_id = 4 с provider_ref = sync-demo-50795061; триггер записал payment.created в outbox.</p>
+<p class="tcap">Таблица 4 — Результаты вызовов integration.usp_SyncAll на сервере</p>
+<table>
+<tr><th>Вызов integration.usp_SyncAll</th><th>outbox_sent</th><th>inbox_processed</th><th>errors</th><th>Результат</th></tr>
+<tr><td>Синхронизация #1 (после создания платежа)</td><td>1</td><td>0</td><td>0</td><td>Событие payment.created доставлено: ext_payment.payment_intents (intent_id=1, idempotency_key='payment:4', status=pending); integration.outbox → sent</td></tr>
+<tr><td>Синхронизация #2 (после события payment.succeeded от внешнего модуля)</td><td>0</td><td>1</td><td>0</td><td>integration.inbox: message_id=evt-sync-demo-50795061, status=processed; payments.payments.status=succeeded; bookings.bookings.status=confirmed, confirmed_payment_id=4; триггер создал новое событие payment.succeeded в outbox</td></tr>
+<tr><td>Синхронизация #3</td><td>1</td><td>0</td><td>0</td><td>Новое событие доставлено во внешний модуль: ext_payment.payment_intents.status=succeeded; integration.outbox → sent</td></tr>
+<tr><td>Повторная доставка того же event_id</td><td>0</td><td>0</td><td>0</td><td>Идемпотентность: integration.inbox содержит 1 запись по event_id, повторной обработки нет; payments.status остаётся succeeded</td></tr>
+</table>
+<p class="tcap">Таблица 5 — Итоговое состояние данных после синхронизации</p>
+<table>
+<tr><th>Итоговое состояние (после сценария)</th><th>Значение</th></tr>
+<tr><td>payments.payments (payment_id=4)</td><td>provider_ref=sync-demo-50795061, amount=12900.00, currency=RUB, status=succeeded, exception_code=NULL</td></tr>
+<tr><td>bookings.bookings (booking_id=3)</td><td>status=confirmed, confirmed_payment_id=4, guest_user_id=1, room_id=99 (Отель «Казань», номер 101)</td></tr>
+<tr><td>ext_payment.payment_intents (intent_id=1)</td><td>idempotency_key='payment:4', booking_id=3, amount=12900.00, status=succeeded, provider_ref=sync-demo-50795061</td></tr>
+<tr><td>ext_payment.outbox (event_id=evt-sync-demo-50795061)</td><td>status=sent, attempts=2, sent_at=25.12.2026 14:59:38</td></tr>
+<tr><td>integration.sync_log</td><td>8 записей (4 запуска × 2 направления), все status=success, ошибок нет; строки с rows_processed=1: исходящая #1, входящая #2, исходящая #3</td></tr>
+<tr><td>integration.sync_state</td><td>outbox_to_ext_payment: sent:0; ext_payment_events_to_inbox: processed:0 (последний запуск — повторная доставка, обработано 0)</td></tr>
+</table>
+<p class="small">Полные логи: results/remote_06_sync_demo.txt, results/remote_final_check.txt, results/remote_04_integration.txt, results/remote_full_run.txt. Время сервера на момент выполнения: 25.12.2026 14:59 UTC.</p>
+
+<h2>5. Альтернативный вариант Apache NiFi + Kafka (из методички)</h2>
+<p>Если требуется вариант из файла «Чтение БД и запись в КАФКА», он реализуется на тех же таблицах и JSON-контракте без изменения бизнес-логики:</p>
+<p class="tcap">Таблица 6 — Конфигурация потока Apache NiFi + Kafka (альтернативный вариант)</p>
+<table>
+<tr><th>Направление</th><th>Процессор NiFi</th><th>Настройки</th></tr>
+<tr><td>Ядро → Kafka (outbox)</td><td>QueryDatabaseTable</td><td>DatabaseConnectionPool: jdbc:sqlserver://93.180.33.27:1433;databaseName=PL_26_4; driver com.microsoft.sqlserver.jdbc.SQLServerDriver; пользователь/пароль БД. Таблица INTEGRATION.OUTBOX; Maximum-value Columns: outbox_id; фильтр status IN ('pending','failed')</td></tr>
+<tr><td>Преобразование</td><td>ConvertRecord</td><td>Record Reader: JsonTreeReader / AvroReader; Record Writer: JsonRecordSetWriter (JSON) для сохранения структуры payload</td></tr>
+<tr><td>Отправка в Kafka</td><td>PublishKafkaRecord_2_0</td><td>Kafka Brokers: kafka:9092; Topic Name: stayflow-payment-intents; Delivery Guarantee: all; Key/Value format: JSON Record</td></tr>
+<tr><td>Kafka → внешний модуль</td><td>ConsumeKafkaRecord_2_0</td><td>Group ID: stayflow_ext_payment_consumer; topic stayflow-payment-intents; Offset Reset: earliest</td></tr>
+<tr><td>Запись во внешний модуль</td><td>PutDatabaseRecord</td><td>DatabaseConnectionPool: та же БД / БД провайдера; Table Name: ext_payment.payment_intents; Record Reader: JsonTreeReader; операция MERGE по idempotency_key</td></tr>
+<tr><td>Обратное направление (события → ядро)</td><td>QueryDatabaseTable / ConsumeKafkaRecord_2_0 → PutDatabaseRecord</td><td>ext_payment.outbox → Kafka topic stayflow-payment-events → integration.inbox; либо прямая запись PutDatabaseRecord в INTEGRATION.INBOX (message_id = event_id)</td></tr>
+</table>
+<p>Конфигурация NiFi в потоке использует те же поля, что реализованы в процедурах: outbox.payload — JSON по контракту PaymentIntentRequest/PaymentWebhookEvent; обработка ошибок и ретраев может быть возложена на NiFi (Retry / failure relationship → LogAttribute) при сохранении уникальных ключей идемпотентности. В рамках работы выбран вариант на процедурах по расписанию, поскольку он не требует разворачивания Kafka/NiFi и полностью выполнен на предоставленном сервере MS SQL.</p>
+
+<h2>6. Инструкция по воспроизведению</h2>
+<p class="tcap">Таблица 7 — Порядок воспроизведения</p>
+<table>
+<tr><th>Шаг</th><th>Действие</th></tr>
+<tr><td>1</td><td>Подключиться к 93.180.33.27:1433, БД PL_26_4 (логин ivankoviv). Выполнить sql/01_PL_26_4_schema.sql</td></tr>
+<tr><td>2</td><td>Выполнить sql/02_PL_26_4_seed.sql — создать 7 пользователей, 112 городов, 115 отелей, 344 номера, 2 брони, 3 платежа, 1 обращение</td></tr>
+<tr><td>3</td><td>Выполнить sql/04_integration.sql — создать integration/ext_payment, триггер и процедуры</td></tr>
+<tr><td>4</td><td>Выполнить sql/06_sync_demo.sql — демонстрационный сценарий синхронизации (или запускать integration.usp_SyncAll по расписанию)</td></tr>
+<tr><td>5</td><td>Опционально: sql/03_PL_26_4_queries.sql — 19 запросов 4 типов от лица ролей (DML с ROLLBACK)</td></tr>
+<tr><td>6</td><td>Планировщик: запустить scripts/Invoke-StayFlowSync.ps1 (например, -Iterations 0 -IntervalSeconds 60) или при наличии прав выполнить sql/05_agent_job.sql для SQL Server Agent</td></tr>
+</table>
+
+<h2>7. Состав файлов задания 3</h2>
+<p class="tcap">Таблица 8 — Состав файлов задания 3</p>
+<table>
+<tr><th>Файл</th><th>Содержание</th></tr>
+<tr><td>diagrams/08_integration_scheme.drawio / .png</td><td>Схема технической реализации интеграции (замена черновика dz2.drawio)</td></tr>
+<tr><td>sql/04_integration.sql</td><td>Создание integration/ext_payment, триггер, процедуры синхронизации, представления</td></tr>
+<tr><td>sql/06_sync_demo.sql</td><td>Демонстрационный сценарий синхронизации (шаги 1–5, идемпотентность)</td></tr>
+<tr><td>sql/05_agent_job.sql</td><td>Опциональное расписание SQL Server Agent (job StayFlow_Integration_Sync)</td></tr>
+<tr><td>scripts/Invoke-StayFlowSync.ps1</td><td>Внешний планировщик: периодический вызов integration.usp_SyncAll</td></tr>
+<tr><td>api/payment-provider.openapi.yaml</td><td>Контракт OpenAPI внешнего модуля (I1–I3)</td></tr>
+<tr><td>results/remote_06_sync_demo.txt, remote_final_check.txt</td><td>Логи выполнения синхронизации и итоговой проверки на сервере</td></tr>
+</table>
+</body></html>

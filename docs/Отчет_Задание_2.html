@@ -1,0 +1,201 @@
+﻿<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Отчет Задание 2</title>
+<style>
+body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.25;margin:2cm 1.7cm}
+h1{font-size:18pt;text-align:center;margin:6pt 0}
+h2{font-size:15pt;margin:18pt 0 6pt;border-bottom:1px solid #888}
+h3{font-size:13pt;margin:12pt 0 4pt}
+p{margin:4pt 0;text-align:justify}
+table{border-collapse:collapse;width:100%;margin:6pt 0 10pt}
+th,td{border:1px solid #777;padding:3pt 4pt;font-size:9.5pt;vertical-align:top}
+th{background:#e8eef5;font-weight:bold}
+.small{font-size:9pt;color:#444}
+.center{text-align:center}
+.fig{text-align:center;margin:8pt 0 12pt}
+.fig img{width:16.5cm}
+.fig .cap{font-size:9.5pt;font-style:italic;margin-top:3pt}
+.title-page{text-align:center;margin-top:2cm}
+.title-page h1{font-size:20pt}
+.title-page .meta{margin-top:2cm;font-size:13pt;line-height:1.6}
+.pagebreak{page-break-before:always}
+</style></head><body>
+
+<div class="title-page">
+<p class="center">Министерство науки и высшего образования Российской Федерации<br>
+Федеральное государственное бюджетное образовательное учреждение высшего образования<br>
+«Российский экономический университет имени Г.В. Плеханова»</p>
+<p class="center">Высшая школа кибертехнологий, математики и статистики<br>Кафедра прикладной информатики и информационной безопасности</p>
+<h1>ОТЧЁТ ПО ЗАДАНИЮ 2</h1>
+<p class="center"><b>Модульная архитектура продукта StayFlow, внешний платёжный модуль,<br>модификация информационной модели для программных интерфейсов</b></p>
+<div class="meta">
+<p>Выполнили: Акритас Владимир, Федосов Степан, Иванков Иван; вариант 4</p>
+<p>Проект: StayFlow — онлайн-бронирование гостиничных номеров</p>
+<p>База данных: PL_26_4 (93.180.33.27:1433), MS SQL Server 2019</p>
+</div>
+</div>
+
+<div class="pagebreak"></div>
+<h2>1. Модульная архитектура продукта</h2>
+<p>Продукт StayFlow представлен ядром (модули производит команда StayFlow) и обособленно производимым внешним модулем <b>M1 «Платёжный модуль (эквайринг)»</b>. Внешний модуль выбран потому, что его функциональность естественно отделяется организационно: приём платежей, хранение платёжных намерений, возвраты и доставка событий выполняются платёжным провайдером (банком/PSP), который не входит в организацию-производителя ядра StayFlow. Вторым потенциальным кандидатом на обособление является модуль каналов продаж (Channel Manager), однако в рамках работы выбран один модуль M1 — для него полностью определены интерфейсы и выполнена техническая интеграция (задание 3).</p>
+<p>Состав ядра: API Gateway + React SPA (SPA, маршрутизация /api/*), Identity &amp; Access (JWT, роли, bcrypt), Catalog &amp; Moderation (города, отели, номера, модерация), Booking Engine (поиск, резерв 15 минут, отмена, отчёт), Payments Core (платежи, вебхуки, исключения, возвраты), Support &amp; Reports (обращения, решения, KPI), Data Core (SQL Server: схемы identity, catalog, bookings, payments, support, integration), Integration Adapter (исходящие вызовы OpenAPI, приём вебхуков, outbox/inbox, идемпотентность, ретраи, журнал обмена).</p>
+<div class="fig"><img src="../diagrams/06_modular_architecture_p1.png" alt="Модульная архитектура"><div class="cap">Рисунок 1.1 — Модульная архитектура продукта StayFlow и внешний модуль M1 (файл 06_modular_architecture.drawio, страница 1)</div></div>
+<p class="tcap">Таблица 1 — Интерфейсы внешнего платёжного модуля M1</p>
+<table>
+<tr><th>Интерфейс</th><th>Тип</th><th>Назначение</th><th>Ключевые элементы контракта</th></tr>
+<tr><td>I1. Payment Intent API</td><td>Синхронный REST/JSON, OpenAPI 3.0.3</td><td>Создание платёжного намерения, получение статуса, отмена, возврат</td><td>POST /v1/payment-intents, GET /v1/payment-intents/{ref}, POST /v1/payment-intents/{ref}/cancel, POST /v1/refunds, GET /v1/refunds/{id}; заголовки X-Api-Key, Idempotency-Key</td></tr>
+<tr><td>I2. Webhook API</td><td>Асинхронные события (HTTPS POST, JSON)</td><td>Уведомление ядра о результатах оплаты и возврата</td><td>События payment.succeeded / payment.failed / payment.refunded; подпись X-Provider-Signature = HMAC-SHA256(raw_body, secret); X-Event-Id; retry ×3</td></tr>
+<tr><td>I3. Integration-слой</td><td>Обмен данными через integration.outbox / integration.inbox (JSON)</td><td>Гарантированная доставка, идемпотентность, журналирование, ретраи</td><td>outbox: outbox_id, event_type, payload (JSON), status, attempts; inbox: inbox_id, message_id (UQ), payload, status, processed_at; sync_state, sync_log</td></tr>
+</table>
+<p>Контракт интерфейса сохранён в файле <b>api/payment-provider.openapi.yaml</b> (OpenAPI 3.0.3, версия 1.0.0; разделы PaymentIntents, Refunds, Webhooks; схемы PaymentIntentRequest/Response, RefundRequest/Response, PaymentWebhookEvent, Error).</p>
+
+<h2>2. Категории участников экосистемы и интерфейсы производителей модулей</h2>
+<p>В архитектуре бизнес-экосистемы предметной области выделены категории участников. Ответственные за изготовление внешнего модуля M1 — <b>производители внешних модулей</b> (категория «сообщество профессионалов и малых предпринимателей»): платёжный провайдер/банк и независимые разработчики дополнений. Их взаимодействие с производителем основного продукта (StayFlow) организовано через стандартизированные интерфейсы, реестр модулей, sandbox и сертификацию.</p>
+<div class="fig"><img src="../diagrams/06_modular_architecture_p2.png" alt="Экосистема"><div class="cap">Рисунок 2.1 — Категории участников экосистемы StayFlow и интерфейсы взаимодействия (файл 06_modular_architecture.drawio, страница 2)</div></div>
+<p class="tcap">Таблица 2 — Категории участников экосистемы StayFlow</p>
+<table>
+<tr><th>Категория участников</th><th>Состав</th><th>Роль во взаимодействии с производителем ядра</th></tr>
+<tr><td>Производитель основного продукта</td><td>Команда StayFlow (ядро: gateway, identity, catalog, booking, payments core, support, data core)</td><td>Определяет контракты, публикует OpenAPI/AsyncAPI, поддерживает integration-слой, проводит приёмку модулей</td></tr>
+<tr><td>Производители внешних модулей (сообщество профессионалов / малых предпринимателей)</td><td>Платёжный провайдер / банк — M1; независимые разработчики дополнений (Channel Manager, отзывы, динамическое ценообразование)</td><td>Реализуют модуль по контракту, проходят сертификацию, поставляют обновления, обеспечивают SLA модуля</td></tr>
+<tr><td>Куратор экосистемы</td><td>Архитектурный комитет / платформенная команда StayFlow</td><td>Ведёт контракты и их версии, реестр модулей, sandbox, conformance-тесты, правила работы с данными и SLA</td></tr>
+<tr><td>Пользователи и операционные роли</td><td>Гости, представители отелей, сотрудники StayFlow (модератор, оператор, поддержка, руководитель)</td><td>Потребляют функциональность продукта через SPA/API; обратная связь и требования к модулям</td></tr>
+<tr><td>Инфраструктурные организации</td><td>Облако/хостинг, СУБД SQL Server, мониторинг и логирование, платёжная инфраструктура</td><td>Обеспечивают размещение, доступность, резервное копирование, наблюдаемость</td></tr>
+</table>
+<p class="tcap">Таблица 3 — Интерфейсы взаимодействия производителей модулей с производителем ядра</p>
+<table>
+<tr><th>Аспект взаимодействия</th><th>Содержание интерфейса производителя модуля с производителем ядра</th></tr>
+<tr><td>Контракт API</td><td>OpenAPI 3.0.3 (I1) — версия /v1, схемы запросов/ответов, коды ошибок, идемпотентность через Idempotency-Key; изменения только через новую версию контракта</td></tr>
+<tr><td>Контракт событий</td><td>Асинхронные вебхуки (I2): перечень событий payment.*, структура PaymentWebhookEvent, HMAC-подпись, event_id, повторная доставка до 3 раз, ответ 200/400</td></tr>
+<tr><td>Аутентификация и доступ</td><td>API-ключ X-Api-Key (в production — OAuth 2.0 client credentials, scopes payments:write, refunds:write); реестр integration.api_clients</td></tr>
+<tr><td>Подключение и сертификация</td><td>Sandbox, тестовые ключи, conformance-тесты, реестр модулей, фиксация версии контракта и сроков поддержки</td></tr>
+<tr><td>Эксплуатация</td><td>SLA доступности, мониторинг, журнал обмена (integration.sync_log), порядок разбора инцидентов, уведомления об изменениях</td></tr>
+<tr><td>Коммерческие условия</td><td>Договор с платёжным провайдером (эквайринг), тарифы/комиссии; для независимых модулей — правила реестра и монетизации</td></tr>
+</table>
+
+<h2>3. Часть базы данных для поставки данных внешнему модулю</h2>
+<p>Для поставки данных через интерфейс с производителями внешних модулей задействована часть БД StayFlow (PL_26_4):</p>
+<p class="tcap">Таблица 4 — Объекты базы данных для поставки данных внешнему модулю</p>
+<table>
+<tr><th>Объект БД</th><th>Роль в поставке данных</th><th>Данные</th></tr>
+<tr><td>payments.payments</td><td>Источник событий об оплате (ядро)</td><td>payment_id, booking_id, provider_ref, amount, currency, status, exception_code, updated_at</td></tr>
+<tr><td>bookings.bookings</td><td>Контекст бронирования для формирования платёжного намерения</td><td>booking_id, guest_user_id, total_amount, currency, status, hold_until</td></tr>
+<tr><td>integration.outbox</td><td>Очередь исходящих событий (transactional outbox) — гарантированная поставка</td><td>outbox_id, aggregate_type, aggregate_id, event_type, topic, payload (JSON), status, attempts, next_attempt_at, created_at, processed_at, last_error</td></tr>
+<tr><td>integration.sync_state, integration.sync_log</td><td>Курсор синхронизации и журнал запусков/ошибок</td><td>sync_name, last_sync_at, last_value; log_id, direction, rows_processed, status, error_text</td></tr>
+<tr><td>integration.api_clients</td><td>Реестр внешних клиентов и прав доступа к интерфейсу</td><td>client_id, client_name, api_key_hash, scopes, is_active</td></tr>
+<tr><td>integration.v_payment_intent_export, integration.v_api_outbound_events</td><td>Представления, отдающие данные по контракту API</td><td>payment_id, booking_id, guest_user_id, provider_ref, amount, currency, status, idempotency_key, updated_at; outbox_id, event_type, payload, status</td></tr>
+</table>
+<p>Триггер <b>payments.trg_payments_outbox</b> (AFTER INSERT, UPDATE на payments.payments) автоматически формирует JSON-событие в integration.outbox. Процедура <b>integration.usp_SyncPaymentOutbox</b> выбирает pending/failed-события с attempts &lt; 5, передаёт их во внешний модуль (в учебной реализации — INSERT/MERGE в ext_payment.payment_intents, эквивалент POST /v1/payment-intents с Idempotency-Key), помечает событие sent и фиксирует результат в sync_log. Идемпотентность обеспечивается ключом <i>idempotency_key = 'payment:' + payment_id</i>.</p>
+
+<h2>4. Часть информационной модели для получения данных от внешнего модуля</h2>
+<p class="tcap">Таблица 5 — Объекты базы данных для получения данных от внешнего модуля</p>
+<table>
+<tr><th>Объект БД</th><th>Роль в получении данных</th><th>Данные</th></tr>
+<tr><td>ext_payment.outbox</td><td>Очередь событий внешнего модуля (аналог вебхуков провайдера)</td><td>outbox_id, event_id (UQ), provider_ref, event_type, payload (JSON), status, attempts, next_attempt_at, created_at, sent_at, last_error</td></tr>
+<tr><td>ext_payment.payment_intents, ext_payment.refunds</td><td>Состояние платежей и возвратов на стороне внешнего модуля</td><td>intent_id, idempotency_key, booking_id, amount, currency, status, provider_ref; refund_id, provider_ref, amount, reason, status</td></tr>
+<tr><td>integration.inbox</td><td>Входящие события от внешнего модуля, идемпотентный приём</td><td>inbox_id, message_id (UQ = event_id), source, event_type, payload (JSON), status, received_at, processed_at, error_text</td></tr>
+<tr><td>payments.payment_webhook_events</td><td>Существующий журнал входящих вебхуков (сохраняется)</td><td>event_id, provider_ref, event_type, payload, processing_result, received_at</td></tr>
+<tr><td>payments.payments, bookings.bookings</td><td>Обновление бизнес-состояния по результатам события</td><td>payments.status (succeeded/failed/refunded), exception_code/message, exception_resolved_at; bookings.status (confirmed), confirmed_payment_id</td></tr>
+</table>
+<p>Процедура <b>integration.usp_ReceivePaymentEvents</b> читает ext_payment.outbox (pending/failed), вставляет событие в integration.inbox с проверкой уникальности message_id = event_id (повторная доставка не обрабатывается повторно), находит платёж по provider_ref, проверяет сумму и валюту, обновляет payments.payments и bookings.bookings (при успехе и активном резерве — статус confirmed и confirmed_payment_id; при расхождении суммы/валюты — failed и exception_code amount_mismatch/currency_mismatch; при оплате после истечения резерва — late_success), помечает inbox processed, внешний outbox sent и пишет sync_log. Ошибки фиксируются в inbox.error_text/outbox.last_error с повторной попыткой (attempts, next_attempt_at).</p>
+
+<h2>5. Модификация информационной модели</h2>
+<p>Информационная модель модифицирована: добавлены схема integration (outbox, inbox, sync_state, sync_log, api_clients) и схема внешнего модуля ext_payment (payment_intents, outbox, refunds); на payments.payments добавлен триггер; в payments.payments используются поля exception_code/exception_message/exception_resolved_at/resolved_by_user_id. Новые объекты выделены фиолетовым на рисунке 5.1.</p>
+<div class="fig"><img src="../diagrams/07_modified_er_integration.png" alt="Модифицированная ER"><div class="cap">Рисунок 5.1 — Модифицированная инфологическая модель StayFlow для обмена через программные интерфейсы (файл 07_modified_er_integration.drawio)</div></div>
+<p class="tcap">Таблица 6 — Новые объекты модифицированной информационной модели</p>
+<table>
+<tr><th>Новый объект</th><th>Назначение</th><th>Ключи и ограничения</th></tr>
+<tr><td>integration.outbox</td><td>Исходящие события ядра для внешнего модуля</td><td>PK outbox_id; CHECK ISJSON(payload)=1; status IN (pending, processing, sent, failed); индекс (status, next_attempt_at)</td></tr>
+<tr><td>integration.inbox</td><td>Входящие события внешнего модуля</td><td>PK inbox_id; UQ message_id; CHECK ISJSON(payload)=1; status IN (received, processing, processed, failed)</td></tr>
+<tr><td>integration.sync_state, sync_log</td><td>Курсор и журнал синхронизации</td><td>PK sync_name; PK log_id; direction IN (outbound, inbound); status IN (running, success, failed)</td></tr>
+<tr><td>integration.api_clients</td><td>Реестр внешних клиентов и ключей</td><td>PK client_id; UQ client_name; scopes, is_active</td></tr>
+<tr><td>ext_payment.payment_intents</td><td>Платёжные намерения внешнего модуля</td><td>PK intent_id; UQ idempotency_key; status IN (pending, succeeded, failed, cancelled)</td></tr>
+<tr><td>ext_payment.outbox</td><td>События внешнего модуля для ядра</td><td>PK outbox_id; UQ event_id; CHECK ISJSON(payload)=1; status IN (pending, sent, failed)</td></tr>
+<tr><td>ext_payment.refunds</td><td>Возвраты внешнего модуля</td><td>PK refund_id; amount &gt; 0; status IN (pending, succeeded, failed)</td></tr>
+</table>
+
+<h2>6. Состав данных интерфейсов</h2>
+<h3>6.1. Интерфейс I1 — создание платёжного намерения (POST /v1/payment-intents)</h3>
+<p class="tcap">Таблица 7 — Состав данных запроса I1 (PaymentIntentRequest)</p>
+<table>
+<tr><th>Данные на вход (запрос)</th><th>Тип</th><th>Обяз.</th><th>Описание / пример</th></tr>
+<tr><td>X-Api-Key (заголовок)</td><td>string</td><td>да</td><td>API-ключ внешнего модуля (входит в api_clients)</td></tr>
+<tr><td>Idempotency-Key (заголовок)</td><td>string(100)</td><td>да</td><td>Ключ идемпотентности; в ядре — 'payment:' + payment_id</td></tr>
+<tr><td>booking_id</td><td>integer(int64)</td><td>да</td><td>Идентификатор бронирования в ядре, например 3</td></tr>
+<tr><td>amount</td><td>decimal(12,2)</td><td>да</td><td>Сумма к оплате (равна bookings.total_amount), например 12900.00</td></tr>
+<tr><td>currency</td><td>char(3), ^[A-Z]{3}$</td><td>да</td><td>Валюта, например RUB</td></tr>
+<tr><td>description</td><td>string(300)</td><td>нет</td><td>Описание платежа (отель, номер, даты)</td></tr>
+<tr><td>customer_ref</td><td>string(100)</td><td>нет</td><td>Идентификатор плательщика, например guest:1</td></tr>
+<tr><td>return_url</td><td>uri</td><td>нет</td><td>URL возврата после оплаты</td></tr>
+<tr><td>metadata</td><td>object(string→string)</td><td>нет</td><td>Доп. сведения: hotel_id, room_id, source</td></tr>
+</table>
+<p class="tcap">Таблица 8 — Состав данных ответа I1 (PaymentIntentResponse)</p>
+<table>
+<tr><th>Данные на выход (ответ 201/200)</th><th>Тип</th><th>Описание / пример</th></tr>
+<tr><td>provider_ref</td><td>string(100)</td><td>Идентификатор платежа у провайдера, например prov-2027-000003</td></tr>
+<tr><td>status</td><td>enum</td><td>pending | succeeded | failed | cancelled</td></tr>
+<tr><td>amount, currency</td><td>decimal, char(3)</td><td>Подтверждённые сумма и валюта</td></tr>
+<tr><td>payment_url</td><td>uri, nullable</td><td>Ссылка на платёжную страницу для pending</td></tr>
+<tr><td>created_at, updated_at, expires_at</td><td>date-time</td><td>Метки времени намерения</td></tr>
+<tr><td>Error (400/401/409)</td><td>object</td><td>code, message, request_id — описание ошибки</td></tr>
+</table>
+
+<h3>6.2. Интерфейс I2 — вебхук о результате оплаты (POST /api/webhooks/payments)</h3>
+<p class="tcap">Таблица 9 — Состав данных события I2 (PaymentWebhookEvent)</p>
+<table>
+<tr><th>Данные на вход (событие)</th><th>Тип</th><th>Обяз.</th><th>Описание</th></tr>
+<tr><td>X-Provider-Signature (заголовок)</td><td>string</td><td>да</td><td>sha256=&lt;hex(HMAC-SHA256(raw_body, PAYMENT_WEBHOOK_SECRET))&gt;</td></tr>
+<tr><td>X-Event-Id (заголовок)</td><td>string(100)</td><td>да</td><td>Идентификатор события (дублирует event_id для идемпотентности)</td></tr>
+<tr><td>event_id</td><td>string(100)</td><td>да</td><td>Уникальный идентификатор события → integration.inbox.message_id</td></tr>
+<tr><td>event_type</td><td>enum</td><td>да</td><td>payment.succeeded | payment.failed | payment.refunded</td></tr>
+<tr><td>provider_ref</td><td>string(100)</td><td>да</td><td>Идентификатор платежа у провайдера</td></tr>
+<tr><td>status</td><td>enum</td><td>да</td><td>succeeded | failed | refunded</td></tr>
+<tr><td>amount, currency</td><td>decimal(12,2), char(3)</td><td>да</td><td>Сумма и валюта события (сверяются с платежом)</td></tr>
+<tr><td>booking_id</td><td>integer, nullable</td><td>нет</td><td>Идентификатор бронирования</td></tr>
+<tr><td>failure_code, failure_message</td><td>string, nullable</td><td>нет</td><td>Причина отказа платежа</td></tr>
+<tr><td>occurred_at</td><td>date-time</td><td>нет</td><td>Время события у провайдера</td></tr>
+</table>
+<p class="tcap">Таблица 10 — Состав данных ответа ядра на вебхук I2</p>
+<table>
+<tr><th>Данные на выход (ответ ядра)</th><th>Тип</th><th>Описание</th></tr>
+<tr><td>received</td><td>boolean</td><td>true — событие принято</td></tr>
+<tr><td>result</td><td>string</td><td>processed | duplicate (идемпотентный повтор) | rejected</td></tr>
+<tr><td>error</td><td>string, nullable</td><td>Текст ошибки валидации/подписи при 400</td></tr>
+</table>
+
+<h3>6.3. Интерфейс I3 — обмен через integration-слой (outbox / inbox)</h3>
+<p class="tcap">Таблица 11 — Состав данных обмена I3 (outbox / inbox)</p>
+<table>
+<tr><th>Направление</th><th>Объект и поля</th><th>Состав данных</th></tr>
+<tr><td>Ядро → внешний модуль (исходящие)</td><td>integration.outbox → ext_payment.payment_intents</td><td>outbox_id, aggregate_type='payment', aggregate_id=payment_id, event_type (payment.created/updated/succeeded/failed/refunded), topic='payment-intents', payload JSON {payment_id, booking_id, provider_ref, amount, currency, status, exception_code, updated_at}, status (pending→sent/failed), attempts, next_attempt_at, created_at, processed_at, last_error</td></tr>
+<tr><td>Внешний модуль → ядро (входящие)</td><td>ext_payment.outbox → integration.inbox → payments.payments/bookings.bookings</td><td>event_id (→inbox.message_id UQ), provider_ref, event_type, payload JSON {event_id, provider_ref, status, amount, currency, occurred_at}, status, attempts, next_attempt_at, created_at, sent_at; в inbox: inbox_id, message_id, source='ext_payment', event_type, payload, status (received→processed/failed), received_at, processed_at, error_text</td></tr>
+<tr><td>Служебные данные</td><td>integration.sync_state, integration.sync_log, integration.api_clients</td><td>sync_name, last_sync_at, last_value; log_id, direction, started_at, finished_at, rows_processed, status, error_text; client_id, client_name, api_key_hash, scopes, is_active</td></tr>
+</table>
+
+<h3>6.4. Интерфейс возврата (POST /v1/refunds и GET /v1/refunds/{refund_id})</h3>
+<p class="tcap">Таблица 12 — Состав данных запроса на возврат</p>
+<table>
+<tr><th>Данные на вход</th><th>Тип</th><th>Обяз.</th><th>Описание</th></tr>
+<tr><td>Idempotency-Key (заголовок)</td><td>string(100)</td><td>да</td><td>Ключ идемпотентности возврата</td></tr>
+<tr><td>provider_ref</td><td>string(100)</td><td>да</td><td>Идентификатор успешного платежа</td></tr>
+<tr><td>amount</td><td>decimal(12,2)</td><td>да</td><td>Сумма возврата (0 &lt; amount ≤ суммы платежа)</td></tr>
+<tr><td>currency, reason</td><td>char(3), string(300)</td><td>нет</td><td>Валюта и причина возврата</td></tr>
+</table>
+<p class="tcap">Таблица 13 — Состав данных ответа на возврат</p>
+<table>
+<tr><th>Данные на выход</th><th>Тип</th><th>Описание</th></tr>
+<tr><td>refund_id</td><td>string(100)</td><td>Идентификатор возврата у провайдера</td></tr>
+<tr><td>provider_ref, amount, currency</td><td>string, decimal, char(3)</td><td>Параметры возврата</td></tr>
+<tr><td>status</td><td>enum</td><td>pending | succeeded | failed</td></tr>
+<tr><td>created_at, updated_at</td><td>date-time</td><td>Метки времени</td></tr>
+</table>
+
+<h2>7. Состав файлов задания 2</h2>
+<p class="tcap">Таблица 14 — Состав файлов задания 2</p>
+<table>
+<tr><th>Файл</th><th>Содержание</th></tr>
+<tr><td>diagrams/06_modular_architecture.drawio (2 страницы) / _p1.png, _p2.png</td><td>Модульная архитектура продукта; экосистема и интерфейсы производителей модулей</td></tr>
+<tr><td>diagrams/07_modified_er_integration.drawio / .png</td><td>Модифицированная инфологическая модель (integration, ext_payment)</td></tr>
+<tr><td>api/payment-provider.openapi.yaml</td><td>Контракт OpenAPI 3.0.3 внешнего платёжного модуля (I1, I2, I3)</td></tr>
+<tr><td>sql/04_integration.sql</td><td>Схемы integration, ext_payment, триггер, процедуры, представления</td></tr>
+<tr><td>results/remote_04_integration.txt</td><td>Лог создания объектов интеграционного слоя на PL_26_4 (без ошибок)</td></tr>
+</table>
+</body></html>

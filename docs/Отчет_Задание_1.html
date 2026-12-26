@@ -1,0 +1,154 @@
+﻿<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Отчет Задание 1</title>
+<style>
+body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.25;margin:2cm 1.7cm}
+h1{font-size:18pt;text-align:center;margin:6pt 0}
+h2{font-size:15pt;margin:18pt 0 6pt;border-bottom:1px solid #888}
+h3{font-size:13pt;margin:12pt 0 4pt}
+p{margin:4pt 0;text-align:justify}
+table{border-collapse:collapse;width:100%;margin:6pt 0 10pt}
+th,td{border:1px solid #777;padding:3pt 4pt;font-size:9.5pt;vertical-align:top}
+th{background:#e8eef5;font-weight:bold}
+.small{font-size:9pt;color:#444}
+.center{text-align:center}
+.fig{text-align:center;margin:8pt 0 12pt}
+.fig img{width:16.5cm}
+.fig .cap{font-size:9.5pt;font-style:italic;margin-top:3pt}
+pre{font-family:Consolas,monospace;font-size:8pt;background:#f6f8fa;border:1px solid #ccc;padding:5pt;white-space:pre-wrap}
+.title-page{text-align:center;margin-top:2cm}
+.title-page h1{font-size:20pt}
+.title-page .meta{margin-top:2cm;font-size:13pt;line-height:1.6}
+.pagebreak{page-break-before:always}
+</style></head><body>
+
+<div class="title-page">
+<p class="center">Министерство науки и высшего образования Российской Федерации<br>
+Федеральное государственное бюджетное образовательное учреждение высшего образования<br>
+«Российский экономический университет имени Г.В. Плеханова»</p>
+<p class="center">Высшая школа кибертехнологий, математики и статистики<br>Кафедра прикладной информатики и информационной безопасности</p>
+<h1>ОТЧЁТ ПО ЗАДАНИЮ 1</h1>
+<p class="center"><b>Проектирование информационной системы онлайн-бронирования гостиничных номеров StayFlow</b></p>
+<p class="center">Ролевая модель · IDEF0 · база данных · запросы участников</p>
+<div class="meta">
+<p>Выполнили: Акритас Владимир, Федосов Степан, Иванков Иван; вариант 4</p>
+<p>База данных: <b>PL_26_4</b>, сервер <b>93.180.33.27:1433</b> (MS SQL Server 2019 Standard)</p>
+<p>Проект: StayFlow — веб-ориентированная ИС бронирования гостиничных номеров</p>
+</div>
+</div>
+
+<div class="pagebreak"></div>
+<h2>1. Модель организационной структуры в терминах ролей</h2>
+<p>Объект автоматизации — деятельность платформы StayFlow по онлайн-бронированию гостиничных номеров. В ролевой модели выделены участники, деятельность которых автоматизируется: пять ролей операционной деятельности, одна роль тактического управления и внешний участник (платёжный провайдер). Коды ролей соответствуют полю <i>identity.users.role_code</i> и проверяются JWT-middleware сервисов.</p>
+<p class="tcap">Таблица 1 — Роли и функции участников StayFlow</p>
+<table>
+<tr><th>Роль</th><th>Код</th><th>Контур</th><th>Основные функции в ИС</th></tr>
+<tr><td>Гость</td><td>guest</td><td>операционный</td><td>Регистрация и вход по логину/паролю; поиск номеров (город, даты, число гостей); бронирование с резервом 15 минут; оплата и просмотр своих броней; создание обращений в поддержку</td></tr>
+<tr><td>Представитель отеля</td><td>hotel_representative</td><td>операционный</td><td>Управление своими отелями и номерами; черновики, характеристики, тариф; отправка карточек на модерацию; удаление неиспользованного черновика</td></tr>
+<tr><td>Модератор</td><td>moderator</td><td>операционный</td><td>Очередь модерации (pending); публикация карточек (approve); отклонение с указанием причины (reject); контроль качества предложений</td></tr>
+<tr><td>Оператор бронирований</td><td>booking_operator</td><td>операционный</td><td>Очередь платёжных исключений; закрытие исключений (close) и возвраты (refund); отмена броней; просмотр всех броней и платежей</td></tr>
+<tr><td>Специалист поддержки</td><td>support</td><td>операционный</td><td>Обработка обращений гостей; статусы open → in_progress → resolved/rejected; комментарий решения; отмена броней</td></tr>
+<tr><td>Руководитель операционной деятельности</td><td>operations_manager</td><td>тактическое управление</td><td>KPI и управленческая отчётность за 7 / 30 / 90 дней; контроль очереди исключений и SLA (режим read-only); анализ и планирование</td></tr>
+<tr><td>Платёжный провайдер</td><td>внешний модуль (mock-provider)</td><td>внешний</td><td>Приём платежей (succeeded / failed), подписанные вебхуки HMAC-SHA256, возвраты (refund); контракт REST/OpenAPI + webhook</td></tr>
+</table>
+<div class="fig"><img src="../diagrams/01_role_model.png" alt="Ролевая модель"><div class="cap">Рисунок 1.1 — Модель организационной структуры StayFlow в терминах ролей (файл 01_role_model.drawio)</div></div>
+
+<h2>2. Автоматизируемый бизнес-процесс в нотации IDEF0</h2>
+<p>Бизнес-процесс «Автоматизированное управление онлайн-бронированием гостиничных номеров StayFlow» описан в нотации IDEF0. Построены контекстная диаграмма A-0, декомпозиция первого уровня A0 на блоки A1–A4 и диаграммы второго уровня декомпозиции для каждого блока. В каждом блоке указано описание действия (внутри блока), входы (дуги слева), выходы (справа), управление (сверху) и исполнитель/механизм (дуга снизу).</p>
+<p class="tcap">Таблица 2 — Функциональные блоки IDEF0 и их декомпозиция</p>
+<table>
+<tr><th>Блок</th><th>Название</th><th>Входы</th><th>Выходы</th><th>Исполнители (механизмы)</th></tr>
+<tr><td>A1</td><td>Управление предложениями</td><td>Данные номеров и тарифов; запросы отеля на изменение; команда удаления черновика</td><td>Опубликованный номер или отклонение с причиной</td><td>Кабинет представителя отеля, модератор, Catalog Service</td></tr>
+<tr><td>A2</td><td>Оформление бронирования</td><td>Город, даты, число гостей; опубликованные номера; параметры бронирования</td><td>Брони pending_payment с hold_until = now + 15 минут; expired</td><td>React SPA, Catalog Service, Booking Service, worker истечения резервов</td></tr>
+<tr><td>A3</td><td>Оплата и подтверждение</td><td>Бронь pending_payment; платёжные данные гостя; webhook провайдера</td><td>Бронь confirmed / платёж succeeded; исключения оператору; refunded</td><td>Payments Service, mock-provider (внешний), Booking Service, интерфейс оператора</td></tr>
+<tr><td>A4</td><td>Сопровождение и отчётность</td><td>Данные гостя и брони; запрос на отмену; данные bookings, payments, support_tickets</td><td>Решённые обращения; отменённые брони; управленческий отчёт за 7/30/90 дней</td><td>Support Service, Booking Service, интерфейс руководителя (Report UI)</td></tr>
+</table>
+<h3>2.1. Контекстная диаграмма A-0</h3>
+<div class="fig"><img src="../diagrams/02_IDEF0_StayFlow_p1.png" alt="A-0"><div class="cap">Рисунок 2.1 — Контекстная диаграмма A-0 (страница 1 файла 02_IDEF0_StayFlow.drawio)</div></div>
+<h3>2.2. Декомпозиция первого уровня A0</h3>
+<div class="fig"><img src="../diagrams/02_IDEF0_StayFlow_p2.png" alt="A0"><div class="cap">Рисунок 2.2 — Декомпозиция A0: блоки A1–A4 (страница 2)</div></div>
+<h3>2.3. Диаграммы второго уровня декомпозиции</h3>
+<div class="fig"><img src="../diagrams/02_IDEF0_StayFlow_p3.png" alt="A1"><div class="cap">Рисунок 2.3 — A1 «Управление предложениями»: блоки A11–A15 (страница 3)</div></div>
+<div class="fig"><img src="../diagrams/02_IDEF0_StayFlow_p4.png" alt="A2"><div class="cap">Рисунок 2.4 — A2 «Оформление бронирования»: блоки A21–A24 (страница 4)</div></div>
+<div class="fig"><img src="../diagrams/02_IDEF0_StayFlow_p5.png" alt="A3"><div class="cap">Рисунок 2.5 — A3 «Оплата и подтверждение»: блоки A31–A35 (страница 5)</div></div>
+<div class="fig"><img src="../diagrams/02_IDEF0_StayFlow_p6.png" alt="A4"><div class="cap">Рисунок 2.6 — A4 «Сопровождение и отчётность»: блоки A41–A44 (страница 6)</div></div>
+
+<h2>3. База данных проекта</h2>
+<p>Проект StayFlow развёрнут в учебной базе данных <b>PL_26_4</b> на сервере <b>93.180.33.27:1433</b> (SQL Server 2019 Standard, логин <i>ivankoviv</i>, роль db_owner). Исходная микросервисная версия использует пять отдельных баз; при переносе в одну БД они представлены схемами: <b>[identity]</b>, <b>catalog</b>, <b>bookings</b>, <b>payments</b>, <b>support</b>, а также схемами <b>integration</b> и <b>ext_payment</b> для обмена с внешним модулем (задание 2–3).</p>
+<p class="tcap">Таблица 3 — Состав таблиц базы данных PL_26_4</p>
+<table>
+<tr><th>Таблица</th><th>Назначение</th><th>Ключевые ограничения</th><th>Строк после наполнения</th></tr>
+<tr><td>[identity].users</td><td>Пользователи и роли</td><td>PK user_id, UQ login, CHECK role_code</td><td>7</td></tr>
+<tr><td>catalog.cities</td><td>Справочник городов России</td><td>PK city_id, UQ name</td><td>112</td></tr>
+<tr><td>catalog.hotels</td><td>Отели</td><td>PK hotel_id, FK owner_user_id → users, FK city → cities.name, UQ (owner_user_id, name)</td><td>115</td></tr>
+<tr><td>catalog.rooms</td><td>Номера и тарифы</td><td>PK room_id, FK hotel_id → hotels, UQ (hotel_id, room_number), CHECK capacity &gt; 0, nightly_rate &gt; 0, status</td><td>344</td></tr>
+<tr><td>bookings.bookings</td><td>Бронирования, резерв 15 минут</td><td>PK booking_id, FK guest_user_id → users, FK room_id → rooms, CHECK check_in &lt; check_out, created_at &lt; hold_until, status</td><td>2 (+1 демо-бронь синхронизации)</td></tr>
+<tr><td>payments.payments</td><td>Платёжные попытки и исключения</td><td>PK payment_id, FK booking_id → bookings, UQ provider_ref, уникальный фильтруемый индекс UX_payments_one_pending</td><td>3 (+1 демо-платёж)</td></tr>
+<tr><td>payments.payment_webhook_events</td><td>Журнал входящих вебхуков</td><td>PK event_id</td><td>0</td></tr>
+<tr><td>support.support_tickets</td><td>Обращения гостей</td><td>PK ticket_id, FK booking_id, guest_user_id, assigned_user_id → users, CHECK status</td><td>1</td></tr>
+<tr><td>integration.outbox / inbox / sync_state / sync_log / api_clients</td><td>Интеграционный слой (задание 2–3)</td><td>UQ inbox.message_id, CHECK ISJSON(payload)=1, статусы</td><td>2 / 1 / 2 / 8 / 1</td></tr>
+<tr><td>ext_payment.payment_intents / outbox / refunds</td><td>Таблицы внешнего платёжного модуля</td><td>UQ idempotency_key, UQ event_id, CHECK ISJSON</td><td>1 / 1 / 0</td></tr>
+</table>
+<p>Скрипты создания и наполнения: <i>sql/01_PL_26_4_schema.sql</i> (13 пакетов, без ошибок), <i>sql/02_PL_26_4_seed.sql</i> (12 пакетов, без ошибок). Результат выполнения на сервере сохранён в <i>results/remote_01_schema.txt</i> и <i>results/remote_02_seed.txt</i>.</p>
+<div class="fig"><img src="../diagrams/03_infological_model.png" alt="ER"><div class="cap">Рисунок 3.1 — Инфологическая модель данных StayFlow (файл 03_infological_model.drawio)</div></div>
+<div class="fig"><img src="../diagrams/04_deployment.png" alt="Deployment"><div class="cap">Рисунок 3.2 — Диаграмма развёртывания StayFlow (файл 04_deployment.drawio)</div></div>
+<div class="fig"><img src="../diagrams/05_class_diagram_p1.png" alt="Class 1"><div class="cap">Рисунок 3.3 — Диаграмма классов: доменные сущности (страница 1 файла 05_class_diagram.drawio)</div></div>
+<div class="fig"><img src="../diagrams/05_class_diagram_p2.png" alt="Class 2"><div class="cap">Рисунок 3.4 — Диаграмма классов: сервисы, интерфейс PaymentProvider и реализация PaymentProviderClient (страница 2)</div></div>
+
+<h2>4. Запросы к базе данных от лица участников предметной области</h2>
+<p>Составлены 19 запросов, покрывающих четыре типа преобразования данных: выборка (SELECT), создание новых записей (INSERT), модификация (UPDATE), удаление (DELETE). Название каждого запроса содержит роль, блок первого и второго уровня декомпозиции IDEF0 и действие. DML-запросы выполняются в транзакции с ROLLBACK, чтобы скрипт был безопасен для повторного запуска; результаты выводятся через SELECT / OUTPUT. Полный текст запросов — в <i>sql/03_PL_26_4_queries.sql</i>, полный вывод выполнения на PL_26_4 — в <i>results/remote_03_queries.txt</i> (все 21 пакет выполнены без ошибок). Итог: 6 SELECT, 4 INSERT, 7 UPDATE, 2 DELETE.</p>
+<p class="tcap">Таблица 4 — Запросы от лица участников предметной области</p>
+<table>
+<tr><th>№</th><th>Тип</th><th>Название запроса</th><th>Роль / блок / назначение</th></tr>
+<tr><td>1</td><td>SELECT</td><td>GUEST_A2_A21_SELECT_AVAILABLE_ROOMS</td><td>Гость, A2→A21 — поиск доступных опубликованных номеров в Казани на 3 ночи для 2 гостей с проверкой пересечений броней</td></tr>
+<tr><td>2</td><td>SELECT</td><td>HOTEL_REPRESENTATIVE_A1_A11_SELECT_MY_ROOMS</td><td>Представитель отеля, A1→A11 — просмотр своих карточек и статусов (Отель Север)</td></tr>
+<tr><td>3</td><td>SELECT</td><td>MODERATOR_A1_A14_SELECT_MODERATION_QUEUE</td><td>Модератор, A1→A14 — очередь карточек в статусе pending</td></tr>
+<tr><td>4</td><td>SELECT</td><td>OPERATIONS_MANAGER_A4_A44_SELECT_BOOKING_METRICS</td><td>Руководитель, A4→A44 — метрики по отелям за 30 дней</td></tr>
+<tr><td>5</td><td>SELECT</td><td>BOOKING_OPERATOR_A3_A33_SELECT_PAYMENT_EXCEPTIONS</td><td>Оператор, A3→A33/A35 — очередь необработанных платёжных исключений</td></tr>
+<tr><td>6</td><td>SELECT</td><td>SUPPORT_A4_A42_SELECT_OPEN_TICKETS</td><td>Поддержка, A4→A42 — открытые и взятые в работу обращения</td></tr>
+<tr><td>7</td><td>INSERT</td><td>GUEST_A2_A23_INSERT_BOOKING</td><td>Гость, A2→A23 — создание брони pending_payment с резервом 15 минут</td></tr>
+<tr><td>8</td><td>INSERT</td><td>HOTEL_REPRESENTATIVE_A1_A11_INSERT_ROOM_DRAFT</td><td>Представитель отеля, A1→A11 — создание черновика номера</td></tr>
+<tr><td>9</td><td>INSERT</td><td>GUEST_A3_A31_INSERT_PAYMENT_ATTEMPT</td><td>Гость, A3→A31 — создание попытки оплаты pending для новой брони</td></tr>
+<tr><td>10</td><td>INSERT</td><td>GUEST_A4_A41_INSERT_SUPPORT_TICKET</td><td>Гость, A4→A41 — создание обращения с автоназначением специалиста</td></tr>
+<tr><td>11</td><td>UPDATE</td><td>HOTEL_REPRESENTATIVE_A1_A12_UPDATE_ROOM_RATE</td><td>Представитель отеля, A1→A12 — изменение тарифа черновика (5000 → 7000)</td></tr>
+<tr><td>12</td><td>UPDATE</td><td>HOTEL_REPRESENTATIVE_A1_A13_UPDATE_SUBMIT_ROOM</td><td>Представитель отеля, A1→A13 — отправка черновика на модерацию (draft → pending)</td></tr>
+<tr><td>13</td><td>UPDATE</td><td>MODERATOR_A1_A14_UPDATE_PUBLISH_ROOM</td><td>Модератор, A1→A14 — публикация карточки (pending → published)</td></tr>
+<tr><td>14</td><td>UPDATE</td><td>SUPPORT_A4_A42_UPDATE_TICKET_STATUS</td><td>Поддержка, A4→A42 — взятие обращения в работу (open → in_progress)</td></tr>
+<tr><td>15</td><td>UPDATE</td><td>BOOKING_OPERATOR_A3_A33_UPDATE_RESOLVE_EXCEPTION</td><td>Оператор, A3→A33/A35 — закрытие исключения payment_failed</td></tr>
+<tr><td>16</td><td>UPDATE</td><td>BOOKING_OPERATOR_A4_A43_UPDATE_CANCEL_BOOKING</td><td>Оператор/поддержка, A4→A43 — отмена подтверждённой брони с причиной</td></tr>
+<tr><td>17</td><td>UPDATE</td><td>GUEST_A3_A34_UPDATE_CONFIRM_BOOKING_VIA_PAYMENT</td><td>Платёжная операция (A3→A34) — подтверждение активной брони после успешного платежа</td></tr>
+<tr><td>18</td><td>DELETE</td><td>HOTEL_REPRESENTATIVE_A1_A15_DELETE_UNUSED_DRAFT</td><td>Представитель отеля, A1→A15 — удаление черновика без броней</td></tr>
+<tr><td>19</td><td>DELETE</td><td>OPERATIONS_MANAGER_A4_A44_DELETE_OLD_WEBHOOK_EVENTS</td><td>Руководитель (регламент хранения), A4→A44 — удаление обработанных вебхуков старше 90 дней</td></tr>
+</table>
+
+
+<h3>4.1. Примеры результатов выполнения на PL_26_4</h3>
+<p><b>GUEST_A2_A21_SELECT_AVAILABLE_ROOMS (SELECT):</b></p>
+<p class="tcap">Таблица 5 — Результат запроса GUEST_A2_A21_SELECT_AVAILABLE_ROOMS</p>
+<table><tr><th>hotel_id</th><th>hotel_name</th><th>city</th><th>room_id</th><th>room_number</th><th>capacity</th><th>nightly_rate</th><th>nights</th><th>total_amount</th></tr>
+<tr><td>34</td><td>Отель «Казань»</td><td>Казань</td><td>99</td><td>101</td><td>2</td><td>6450.00</td><td>3</td><td>19350.00</td></tr>
+<tr><td>34</td><td>Отель «Казань»</td><td>Казань</td><td>100</td><td>102</td><td>2</td><td>7350.00</td><td>3</td><td>22050.00</td></tr>
+<tr><td>34</td><td>Отель «Казань»</td><td>Казань</td><td>101</td><td>201</td><td>3</td><td>8550.00</td><td>3</td><td>25650.00</td></tr></table>
+<p><b>OPERATIONS_MANAGER_A4_A44_SELECT_BOOKING_METRICS (SELECT, фрагмент после демо-синхронизации):</b></p>
+<p class="tcap">Таблица 6 — Результат запроса OPERATIONS_MANAGER_A4_A44_SELECT_BOOKING_METRICS</p>
+<table><tr><th>hotel_id</th><th>hotel_name</th><th>total_bookings</th><th>confirmed_bookings</th><th>cancelled_bookings</th><th>pending_bookings</th><th>confirmed_amount</th></tr>
+<tr><td>1</td><td>Отель Север</td><td>1</td><td>1</td><td>0</td><td>0</td><td>19500.00</td></tr>
+<tr><td>2</td><td>Отель Парк</td><td>1</td><td>0</td><td>0</td><td>1</td><td>0.00</td></tr>
+<tr><td>34</td><td>Отель «Казань»</td><td>1</td><td>1</td><td>0</td><td>0</td><td>12900.00</td></tr></table>
+<p><b>HOTEL_REPRESENTATIVE_A1_A12_UPDATE_ROOM_RATE (UPDATE, OUTPUT):</b> room_id=4, room_number=D01, old_nightly_rate=5000.00, new_nightly_rate=7000.00, status=draft.</p>
+<p><b>GUEST_A2_A23_INSERT_BOOKING (INSERT, результат внутри транзакции):</b> booking_id=3, guest_user_id=1, room_id=99, hotel_name=Отель «Казань», room_number=101, check_in=03.02.2027, check_out=05.02.2027, guest_count=2, nightly_rate=6450.00, status=pending_payment; после ROLLBACK запись удалена.</p>
+<p><b>HOTEL_REPRESENTATIVE_A1_A15_DELETE_UNUSED_DRAFT (DELETE, OUTPUT):</b> удалён room_id=4 (D01, draft), после удаления внутри транзакции осталось 0 черновиков; после ROLLBACK запись восстановлена.</p>
+
+<h2>5. Состав файлов</h2>
+<p class="tcap">Таблица 7 — Состав файлов задания 1</p>
+<table>
+<tr><th>Файл</th><th>Содержание</th></tr>
+<tr><td>diagrams/01_role_model.drawio / .png</td><td>Ролевая модель организационной структуры</td></tr>
+<tr><td>diagrams/02_IDEF0_StayFlow.drawio (6 страниц) / _p1.._p6.png</td><td>IDEF0: A-0, A0, A1–A4 (2-й уровень)</td></tr>
+<tr><td>diagrams/03_infological_model.drawio / .png</td><td>Инфологическая (ER) модель данных</td></tr>
+<tr><td>diagrams/04_deployment.drawio / .png</td><td>Диаграмма развёртывания</td></tr>
+<tr><td>diagrams/05_class_diagram.drawio (2 страницы) / _p1,_p2.png</td><td>Диаграмма классов: доменные сущности, сервисы и интерфейсы</td></tr>
+<tr><td>sql/01_PL_26_4_schema.sql, 02_PL_26_4_seed.sql</td><td>Создание схемы БД PL_26_4 и наполнение данными</td></tr>
+<tr><td>sql/03_PL_26_4_queries.sql</td><td>19 запросов 4 типов от лица ролей</td></tr>
+<tr><td>results/remote_01_schema.txt, remote_02_seed.txt, remote_03_queries.txt</td><td>Логи выполнения на сервере 93.180.33.27 (PL_26_4)</td></tr>
+</table>
+</body></html>

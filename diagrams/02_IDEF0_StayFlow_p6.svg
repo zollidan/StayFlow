@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1654" height="1000" viewBox="0 0 1654 1000" font-family="Arial, Segoe UI, sans-serif">
+<rect x="0" y="0" width="1654" height="1000" fill="#FFFFFF"/>
+<text x="36" y="36.9" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#0F172A">A4. Сопровождение и отчётность — декомпозиция 2-го уровня</text>
+<text x="36" y="61" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="400" fill="#475569">Блоки A41–A44: создание обращения, обработка обращения поддержкой, отмена брони, формирование управленческой отчётности.</text>
+<rect x="30" y="68" width="1594" height="2" rx="0" fill="#CBD5E1" fill-opacity="1" stroke="none" stroke-width="1.5"/>
+<text x="827" y="74.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<rect x="150" y="200" width="240" height="100" rx="0" fill="#FFF4D6" fill-opacity="1" stroke="#9A3412" stroke-width="2"/>
+<text x="270" y="239.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">A41</text>
+<text x="270" y="255.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">Создать обращение</text>
+<text x="270" y="271.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">в поддержку</text>
+<rect x="470" y="200" width="240" height="100" rx="0" fill="#FFF4D6" fill-opacity="1" stroke="#9A3412" stroke-width="2"/>
+<text x="590" y="239.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">A42</text>
+<text x="590" y="255.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">Обработать обращение</text>
+<text x="590" y="271.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">(статус, решение)</text>
+<rect x="790" y="200" width="240" height="100" rx="0" fill="#FFF4D6" fill-opacity="1" stroke="#9A3412" stroke-width="2"/>
+<text x="910" y="239.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">A43</text>
+<text x="910" y="255.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">Отменить бронь</text>
+<text x="910" y="271.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">(поддержка / оператор)</text>
+<rect x="1110" y="200" width="260" height="100" rx="0" fill="#FFF4D6" fill-opacity="1" stroke="#9A3412" stroke-width="2"/>
+<text x="1240" y="239.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">A44</text>
+<text x="1240" y="255.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">Сформировать</text>
+<text x="1240" y="271.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">управленческий отчёт</text>
+<text x="565" y="378.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">Решённое обращение</text>
+<text x="565" y="393" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">resolved / rejected</text>
+<text x="565" y="407.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">+ комментарий</text>
+<text x="877.5" y="385.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">Отменённая бронь</text>
+<text x="877.5" y="400.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">cancelled + причина</text>
+<text x="1537.5" y="230.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">Отчёт за 7 / 30 / 90</text>
+<text x="1537.5" y="244.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">дней:</text>
+<text x="1537.5" y="259.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">KPI по отелям,</text>
+<text x="1537.5" y="273.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">платежам, обращениям</text>
+<text x="71" y="234.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Данные гостя</text>
+<text x="71" y="249.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">и его брони</text>
+<text x="86" y="472.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Запрос на отмену</text>
+<text x="86" y="487.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">(гость / поддержка)</text>
+<text x="942.5" y="578.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Данные bookings,</text>
+<text x="942.5" y="593" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">payments, support_tickets</text>
+<text x="942.5" y="607.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">(SQL Server)</text>
+<text x="270" y="107.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">Правила приёма обращений</text>
+<text x="270" y="122.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">(только по своей брони)</text>
+<text x="590" y="107.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">SLA поддержки: open → in_progress</text>
+<text x="590" y="122.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">→ resolved / rejected</text>
+<text x="910" y="107.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">Правила отмены</text>
+<text x="910" y="122.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">и возврата</text>
+<text x="1240" y="107.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">Период отчёта: 7 / 30 / 90 дней,</text>
+<text x="1240" y="122.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">роль operations_manager</text>
+<text x="270" y="860.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">Support Service</text>
+<text x="270" y="875.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">POST /api/tickets</text>
+<text x="662" y="860.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">Интерфейс поддержки, Support Service</text>
+<text x="662" y="875.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">PATCH /api/tickets/{id}</text>
+<text x="982" y="860.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">Booking Service</text>
+<text x="982" y="875.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">POST /api/bookings/{id}/cancel</text>
+<text x="1240" y="860.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">Интерфейс руководителя, Report UI</text>
+<text x="1240" y="875.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">GET /api/reports/summary?days=30</text>
+<polyline points="390,250 470,250" fill="none" stroke="#334155" stroke-width="2"/>
+<polygon points="470,250 461,254.5 461,245.5" fill="#334155"/>
+<rect x="381.3" y="175" width="97.3" height="18" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="430" y="188.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="400" fill="#0F172A">обращение open</text>
+<polyline points="710,250 790,250" fill="none" stroke="#334155" stroke-width="2"/>
+<polygon points="790,250 781,254.5 781,245.5" fill="#334155"/>
+<rect x="695" y="175" width="110.1" height="18" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="750" y="188.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="400" fill="#0F172A">запрос на отмену</text>
+<polyline points="549.2,300 549.8,360" fill="none" stroke="#047857" stroke-width="2"/>
+<polygon points="549.8,360 545.2,351 554.2,351" fill="#047857"/>
+<polyline points="850,300 849.8,360" fill="none" stroke="#047857" stroke-width="2"/>
+<polygon points="849.8,360 845.3,351 854.3,351" fill="#047857"/>
+<polyline points="1370,250 1450,247" fill="none" stroke="#047857" stroke-width="2"/>
+<polygon points="1450,247 1441.2,251.8 1440.8,242.8" fill="#047857"/>
+<polyline points="136,237 150,250" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+<polygon points="150,250 140.3,247.2 146.5,240.6" fill="#1D4ED8"/>
+<polyline points="166,475 760,475 760,280 790,280" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+<polygon points="790,280 781,284.5 781,275.5" fill="#1D4ED8"/>
+<polyline points="1035,588 1065,588 1065,280 1110,280" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+<polygon points="1110,280 1101,284.5 1101,275.5" fill="#1D4ED8"/>
+<polyline points="270,134 270,200" fill="none" stroke="#B45309" stroke-width="1.8"/>
+<polygon points="270,200 265.5,191 274.5,191" fill="#B45309"/>
+<polyline points="590,134 590,200" fill="none" stroke="#B45309" stroke-width="1.8"/>
+<polygon points="590,200 585.5,191 594.5,191" fill="#B45309"/>
+<polyline points="910,134 910,200" fill="none" stroke="#B45309" stroke-width="1.8"/>
+<polygon points="910,200 905.5,191 914.5,191" fill="#B45309"/>
+<polyline points="1240,134 1240,200" fill="none" stroke="#B45309" stroke-width="1.8"/>
+<polygon points="1240,200 1235.5,191 1244.5,191" fill="#B45309"/>
+<polyline points="270,840 270,300" fill="none" stroke="#374151" stroke-width="1.8"/>
+<polygon points="270,300 274.5,309 265.5,309" fill="#374151"/>
+<polyline points="662,840 662,300" fill="none" stroke="#374151" stroke-width="1.8"/>
+<polygon points="662,300 666.5,309 657.5,309" fill="#374151"/>
+<polyline points="982,840 982,300" fill="none" stroke="#374151" stroke-width="1.8"/>
+<polygon points="982,300 986.5,309 977.5,309" fill="#374151"/>
+<polyline points="1240,840 1240,300" fill="none" stroke="#374151" stroke-width="1.8"/>
+<polygon points="1240,300 1244.5,309 1235.5,309" fill="#374151"/>
+</svg>

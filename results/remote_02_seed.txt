@@ -1,0 +1,12 @@
+﻿--- result (8 rows) ---
+table_name                      rows_count
+----------                      ----------
+[identity].users                         7
+catalog.cities                         112
+catalog.hotels                         115
+catalog.rooms                          344
+bookings.bookings                        2
+payments.payments                        3
+payments.payment_webhook_events          0
+support.support_tickets                  1
+Executed batches: 12

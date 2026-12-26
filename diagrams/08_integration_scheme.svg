@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="980" viewBox="0 0 1700 980" font-family="Arial, Segoe UI, sans-serif">
+<rect x="0" y="0" width="1700" height="980" fill="#FFFFFF"/>
+<text x="36" y="38.8" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#0F172A">Техническая реализация интеграции: синхронизация ядра StayFlow и внешнего платёжного модуля</text>
+<text x="36" y="65.9" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="11.2" font-weight="400" fill="#475569">БД PL_26_4 (93.180.33.27:1433): триггеры + transactional outbox + процедуры по расписанию. Внешний модуль размещён в схеме ext_payment этой же БД (вариант «между двумя схемами одной БД»).</text>
+<rect x="30" y="78" width="1640" height="2" rx="0" fill="#CBD5E1" fill-opacity="1" stroke="none" stroke-width="1.5"/>
+<text x="850" y="84.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<rect x="30" y="110" width="420" height="690" rx="10" fill="#F0F9FF" fill-opacity="1" stroke="#0369A1" stroke-width="2"/>
+<text x="240" y="460.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<text x="51" y="136" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.5" font-weight="700" fill="#075985">ЯДРО StayFlow</text>
+<text x="51" y="149.1" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.5" font-weight="700" fill="#075985">(схемы identity, catalog, bookings, payments, support)</text>
+<rect x="480" y="110" width="640" height="690" rx="10" fill="#F5F3FF" fill-opacity="1" stroke="#6D28D9" stroke-width="2"/>
+<text x="800" y="460.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<text x="501" y="134" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#5B21B6">ИНТЕГРАЦИОННЫЙ СЛОЙ — схема integration (БД PL_26_4)</text>
+<rect x="1160" y="110" width="510" height="690" rx="10" fill="#FFF7ED" fill-opacity="1" stroke="#EA580C" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1415" y="460.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<text x="1181" y="136" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.5" font-weight="700" fill="#C2410C">ВНЕШНИЙ МОДУЛЬ — схема ext_payment</text>
+<text x="1181" y="149.1" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.5" font-weight="700" fill="#C2410C">(в PL_26_4; в production — БД/сервис провайдера)</text>
+<rect x="55" y="170" width="370" height="168" rx="0" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5"/>
+<path d="M 55 198 H 425" stroke="#EA580C" stroke-width="1.5" fill="none"/>
+<rect x="55" y="170" width="370" height="28" rx="0" fill="#C2410C" stroke="#EA580C" stroke-width="1.5"/>
+<text x="240" y="189.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">payments.payments (шаг 1 и 5)</text>
+<text x="67" y="217.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">PK  payment_id            int IDENTITY</text>
+<text x="67" y="233.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">FK  booking_id            int → bookings.booking_id</text>
+<text x="67" y="249.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">UQ  provider_ref          nvarchar(100)</text>
+<text x="67" y="265.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     amount, currency      decimal(12,2), char(3)</text>
+<text x="67" y="281.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     status                pending|succeeded|failed|refunded</text>
+<text x="67" y="297.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     exception_code        nvarchar(64) NULL</text>
+<text x="67" y="313.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     exception_resolved_at datetime2 NULL</text>
+<text x="67" y="329.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     updated_at            datetime2</text>
+<rect x="55" y="380" width="370" height="72" rx="10" fill="#EDE9FE" fill-opacity="1" stroke="#6D28D9" stroke-width="1.8"/>
+<text x="240" y="407.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.2" font-weight="400" fill="#0F172A">Триггер trg_payments_outbox (AFTER INSERT, UPDATE)</text>
+<text x="240" y="420.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.2" font-weight="400" fill="#0F172A">INSERT integration.outbox: JSON (payment_id, booking_id,</text>
+<text x="240" y="433.3" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.2" font-weight="400" fill="#0F172A">amount, currency, status, provider_ref, updated_at)</text>
+<rect x="55" y="480" width="370" height="66" rx="10" fill="#F1F5F9" fill-opacity="1" stroke="#64748B" stroke-width="1.4"/>
+<text x="240" y="511.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.2" font-weight="400" fill="#0F172A">payments.payment_webhook_events (журнал вебхуков)</text>
+<text x="240" y="523.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.2" font-weight="400" fill="#0F172A">UQ event_id · provider_ref · payload · processing_result</text>
+<rect x="55" y="590" width="370" height="82" rx="10" fill="#FFFFFF" fill-opacity="1" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="7 5"/>
+<text x="240" y="616.3" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.2" font-weight="400" fill="#0F172A">Остальные схемы ядра: identity · catalog · bookings ·</text>
+<text x="240" y="629.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.2" font-weight="400" fill="#0F172A">support</text>
+<text x="240" y="641.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.2" font-weight="400" fill="#0F172A">используются для проверки прав, расчёта брони</text>
+<text x="240" y="654.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.2" font-weight="400" fill="#0F172A">и формирования управленческой отчётности</text>
+<rect x="510" y="160" width="270" height="100" rx="10" fill="#FFFFFF" fill-opacity="1" stroke="#6D28D9" stroke-width="1.8"/>
+<text x="645" y="177.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">integration.outbox — шаг 1</text>
+<text x="645" y="189.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">очередь исходящих событий (JSON)</text>
+<text x="645" y="202.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">PK outbox_id · event_type · payload</text>
+<text x="645" y="214.3" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">status pending→processing→sent/failed ·</text>
+<text x="645" y="226.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">attempts</text>
+<text x="645" y="238.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">created_at · processed_at ·</text>
+<text x="645" y="250.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">remaining_attempts</text>
+<rect x="810" y="160" width="270" height="100" rx="10" fill="#FFFFFF" fill-opacity="1" stroke="#6D28D9" stroke-width="1.8"/>
+<text x="945" y="183.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">integration.inbox — шаг 4</text>
+<text x="945" y="196" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">входящие события (JSON)</text>
+<text x="945" y="208.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">PK inbox_id · UQ message_id (= event_id)</text>
+<text x="945" y="220.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">status received→processing→processed/failed</text>
+<text x="945" y="232.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">payload · received_at · processed_at ·</text>
+<text x="945" y="244.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">error_text</text>
+<rect x="510" y="330" width="270" height="120" rx="10" fill="#EDE9FE" fill-opacity="1" stroke="#6D28D9" stroke-width="1.8"/>
+<text x="645" y="358.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">integration.usp_SyncPaymentOutbox — шаг 2</text>
+<text x="645" y="370.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">• SELECT outbox WHERE status IN</text>
+<text x="645" y="382.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">('pending','failed')</text>
+<text x="645" y="394.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">• «POST /v1/payment-intents» → INSERT</text>
+<text x="645" y="406.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">ext_payment.payment_intents (idempotency_key)</text>
+<text x="645" y="418.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">• UPDATE outbox SET status='sent'</text>
+<text x="645" y="430.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">• INSERT integration.sync_log (outbound)</text>
+<rect x="810" y="330" width="270" height="120" rx="10" fill="#EDE9FE" fill-opacity="1" stroke="#6D28D9" stroke-width="1.8"/>
+<text x="945" y="352.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">integration.usp_ReceivePaymentEvents — шаг 5</text>
+<text x="945" y="364.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">• SELECT ext_payment.outbox WHERE</text>
+<text x="945" y="376.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">status='pending'</text>
+<text x="945" y="388.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">• INSERT inbox (UQ message_id) — идемпотентно</text>
+<text x="945" y="400.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">• обработка: UPDATE payments.payments</text>
+<text x="945" y="412.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">(status, exception)</text>
+<text x="945" y="424.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">• UPDATE inbox/outbox SET processed / sent</text>
+<text x="945" y="436.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.6" font-weight="400" fill="#0F172A">• INSERT integration.sync_log (inbound)</text>
+<rect x="590" y="510" width="420" height="70" rx="10" fill="#DDD6FE" fill-opacity="1" stroke="#4C1D95" stroke-width="2"/>
+<text x="800" y="530" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.4" font-weight="400" fill="#0F172A">integration.usp_SyncAll</text>
+<text x="800" y="543" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.4" font-weight="400" fill="#0F172A">EXEC integration.usp_SyncPaymentOutbox;</text>
+<text x="800" y="556" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.4" font-weight="400" fill="#0F172A">EXEC integration.usp_ReceivePaymentEvents;</text>
+<text x="800" y="569" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.4" font-weight="400" fill="#0F172A">результат: outbox_sent, inbox_processed, errors</text>
+<rect x="500" y="620" width="290" height="100" rx="10" fill="#FFFFFF" fill-opacity="1" stroke="#8B5CF6" stroke-width="1.4"/>
+<text x="645" y="643.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">Служебные таблицы интеграции</text>
+<text x="645" y="656" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">integration.sync_state — курсор (last_sync_at)</text>
+<text x="645" y="668.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">integration.sync_log — журнал запусков,</text>
+<text x="645" y="680.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">rows_processed, errors</text>
+<text x="645" y="692.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">integration.api_clients — ключи, scopes,</text>
+<text x="645" y="704.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.8" font-weight="400" fill="#0F172A">is_active</text>
+<rect x="480" y="820" width="640" height="60" rx="10" fill="#FEF9C3" fill-opacity="1" stroke="#CA8A04" stroke-width="1.8"/>
+<text x="800" y="848" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.4" font-weight="400" fill="#0F172A">Планировщик: SQL Server Agent job StayFlow_Integration_Sync (каждые 30–60 с)</text>
+<text x="800" y="861" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10.4" font-weight="400" fill="#0F172A">или scripts\Invoke-StayFlowSync.ps1 — внешний планировщик / Windows Task Scheduler</text>
+<rect x="1185" y="160" width="460" height="105" rx="10" fill="#FFFFFF" fill-opacity="1" stroke="#2563EB" stroke-width="1.8"/>
+<text x="1415" y="198.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">ext_payment.payment_intents — шаг 3</text>
+<text x="1415" y="210.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">PK intent_id · UQ idempotency_key</text>
+<text x="1415" y="223.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">booking_id (логическая ссылка ядра, без FK) · amount · currency</text>
+<text x="1415" y="235.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">status pending|succeeded|failed|cancelled · provider_ref</text>
+<rect x="1185" y="340" width="460" height="105" rx="10" fill="#FFFFFF" fill-opacity="1" stroke="#2563EB" stroke-width="1.8"/>
+<text x="1415" y="378.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">ext_payment.outbox — шаг 4</text>
+<text x="1415" y="390.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">PK outbox_id · UQ event_id · provider_ref</text>
+<text x="1415" y="403.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">event_type (payment.succeeded / failed / refunded)</text>
+<text x="1415" y="415.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">payload JSON · status pending→sent · attempts</text>
+<rect x="1185" y="490" width="460" height="80" rx="10" fill="#FFFFFF" fill-opacity="1" stroke="#2563EB" stroke-width="1.8"/>
+<text x="1415" y="528.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">ext_payment.refunds (возвраты)</text>
+<text x="1415" y="540.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">PK refund_id · provider_ref · amount · reason · status · created_at</text>
+<rect x="1185" y="610" width="460" height="95" rx="10" fill="#FFEDD5" fill-opacity="1" stroke="#EA580C" stroke-width="1.6"/>
+<text x="1415" y="649.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">Контракт интерфейса: api/payment-provider.openapi.yaml</text>
+<text x="1415" y="661.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">POST /v1/payment-intents · GET /v1/payment-intents/{ref}</text>
+<text x="1415" y="674.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">POST /v1/refunds · webhook POST /api/webhooks/payments (HMAC-SHA256)</text>
+<text x="36" y="916.6" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.4" font-weight="400" fill="#475569">Шаги: 1 — триггер payments → outbox; 2 — usp_SyncPaymentOutbox → API → ext_payment.payment_intents; 3 — результат оплаты → ext_payment.outbox; 4 — приём события → integration.inbox; 5 — usp_ReceivePaymentEvents → UPDATE payments.payments.</text>
+<text x="36" y="944.6" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.4" font-weight="400" fill="#475569">Вариант реализации: «Процедуры по расписанию» + триггеры (transactional outbox). Альтернатива — Apache NiFi + Kafka (QueryDatabaseTable → ConvertRecord → PublishKafkaRecord_2_0 → ConsumeKafkaRecord_2_0 → PutDatabaseRecord).</text>
+<polyline points="240,338 240,380" fill="none" stroke="#6D28D9" stroke-width="2"/>
+<polygon points="240,380 235.5,371 244.5,371" fill="#6D28D9"/>
+<polyline points="425,416 455,416 455,210 510,210" fill="none" stroke="#6D28D9" stroke-width="2"/>
+<polygon points="510,210 501,214.5 501,205.5" fill="#6D28D9"/>
+<polyline points="645,260 645,330" fill="none" stroke="#6D28D9" stroke-width="2"/>
+<polygon points="645,330 640.5,321 649.5,321" fill="#6D28D9"/>
+<polyline points="780,390 800,390 800,295 1135,295 1135,212 1185,212.5" fill="none" stroke="#C2410C" stroke-width="2"/>
+<polygon points="1185,212.5 1176,216.9 1176,207.9" fill="#C2410C"/>
+<polyline points="1415,265 1415,340" fill="none" stroke="#2563EB" stroke-width="2"/>
+<polygon points="1415,340 1410.5,331 1419.5,331" fill="#2563EB"/>
+<polyline points="1185,392.5 1150,392 1150,210 1080,210" fill="none" stroke="#C2410C" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="1080,210 1089,205.5 1089,214.5" fill="#C2410C"/>
+<polyline points="945,260 945,330" fill="none" stroke="#6D28D9" stroke-width="2"/>
+<polygon points="945,330 940.5,321 949.5,321" fill="#6D28D9"/>
+<polyline points="810,390 795,390 795,295 351,295 351,322 351,338" fill="none" stroke="#6D28D9" stroke-width="2"/>
+<polygon points="351,338 346.5,329 355.5,329" fill="#6D28D9"/>
+<polyline points="650.1,510 645,450" fill="none" stroke="#4C1D95" stroke-width="1.6" stroke-dasharray="6 4"/>
+<polygon points="645,450 650.2,458.6 641.3,459.3" fill="#4C1D95"/>
+<polyline points="949.9,510 945,450" fill="none" stroke="#4C1D95" stroke-width="1.6" stroke-dasharray="6 4"/>
+<polygon points="945,450 950.2,458.6 941.3,459.3" fill="#4C1D95"/>
+<polyline points="800,820 800,580" fill="none" stroke="#A16207" stroke-width="2"/>
+<polygon points="800,580 804.5,589 795.5,589" fill="#A16207"/>
+<rect x="865.3" y="691.8" width="239.4" height="16.5" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="985" y="704.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#0F172A">EXEC integration.usp_SyncAll по расписанию</text>
+</svg>

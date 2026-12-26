@@ -1,0 +1,131 @@
+﻿--- result 1 (1 rows) ---
+step                                                                                
+----                                                                                
+=== 0. Созданы демо-бронь и платёж; триггер записал событие в integration.outbox ===
+--- result 2 (1 rows) ---
+booking_id payment_id provider_ref         amount
+---------- ---------- ------------         ------
+         5          5 sync-demo-74281921 12900,00
+--- result 3 (1 rows) ---
+outbox_id aggregate_type aggregate_id event_type      status  attempts payload                                                                                                                                                     
+--------- -------------- ------------ ----------      ------  -------- -------                                                                                                                                                     
+        1 payment                   5 payment.created pending        0 {"payment_id":5,"booking_id":5,"provider_ref":"sync-demo-74281921","amount":12900.00,"currency":"RUB","status":"pending","updated_at":"2026-12-25T14:55:08"}
+--- result 4 (1 rows) ---
+outbox_sent inbox_processed errors
+----------- --------------- ------
+          1               0      0
+--- result 5 (1 rows) ---
+step                                                                   
+----                                                                   
+=== 1. Синхронизация #1: outbox → API → ext_payment.payment_intents ===
+--- result 6 (1 rows) ---
+intent_id idempotency_key booking_id   amount currency status  provider_ref       created_at          updated_at         
+--------- --------------- ----------   ------ -------- ------  ------------       ----------          ----------         
+        1 payment:5                5 12900,00 RUB      pending sync-demo-74281921 25.12.2026 14:55:08 25.12.2026 14:55:08
+--- result 7 (1 rows) ---
+room_id room_number status   
+------- ----------- ------   
+     99 101         published
+--- result 8 (1 rows) ---
+outbox_id event_type      status attempts processed_at        last_error
+--------- ----------      ------ -------- ------------        ----------
+        1 payment.created sent          1 25.12.2026 14:55:08
+--- result 9 (1 rows) ---
+step                                                                     
+----                                                                     
+=== 2. Внешний модуль: событие payment.succeeded в ext_payment.outbox ===
+--- result 10 (1 rows) ---
+outbox_id event_id               provider_ref       event_type        status  payload                                                                                                                                                 
+--------- --------               ------------       ----------        ------  -------                                                                                                                                                 
+        1 evt-sync-demo-74281921 sync-demo-74281921 payment.succeeded pending {"event_id":"evt-sync-demo-74281921","provider_ref":"sync-demo-74281921","status":"succeeded","amount":12900.00,"currency":"RUB","occurred_at":"2026-...
+--- result 11 (1 rows) ---
+outbox_sent inbox_processed errors
+----------- --------------- ------
+          0               1      0
+--- result 12 (1 rows) ---
+step                                                                 
+----                                                                 
+=== 3. Синхронизация #2: событие внешнего модуля обработано ядром ===
+--- result 13 (1 rows) ---
+message_id             event_type        status    received_at         processed_at        error_text
+----------             ----------        ------    -----------         ------------        ----------
+evt-sync-demo-74281921 payment.succeeded processed 25.12.2026 14:55:08 25.12.2026 14:55:08
+--- result 14 (1 rows) ---
+payment_id booking_id provider_ref       payment_status exception_code booking_status confirmed_payment_id hold_until         
+---------- ---------- ------------       -------------- -------------- -------------- -------------------- ----------         
+         5          5 sync-demo-74281921 succeeded                     confirmed                         5 25.12.2026 15:10:08
+--- result 15 (2 rows) ---
+outbox_id event_type        status  attempts
+--------- ----------        ------  --------
+        1 payment.created   sent           1
+        2 payment.succeeded pending        0
+--- result 16 (1 rows) ---
+outbox_id event_id               status attempts sent_at            
+--------- --------               ------ -------- -------            
+        1 evt-sync-demo-74281921 sent          1 25.12.2026 14:55:08
+--- result 17 (1 rows) ---
+outbox_sent inbox_processed errors
+----------- --------------- ------
+          1               0      0
+--- result 18 (1 rows) ---
+step                                                                     
+----                                                                     
+=== 4. Синхронизация #3: статус succeeded доставлен во внешний модуль ===
+--- result 19 (1 rows) ---
+payment_id payment_status booking_status confirmed_payment_id
+---------- -------------- -------------- --------------------
+         5 succeeded      confirmed                         5
+--- result 20 (1 rows) ---
+intent_id idempotency_key booking_id   amount currency status    provider_ref       updated_at         
+--------- --------------- ----------   ------ -------- ------    ------------       ----------         
+        1 payment:5                5 12900,00 RUB      succeeded sync-demo-74281921 25.12.2026 14:55:08
+--- result 21 (2 rows) ---
+outbox_id event_type        status attempts processed_at       
+--------- ----------        ------ -------- ------------       
+        1 payment.created   sent          1 25.12.2026 14:55:08
+        2 payment.succeeded sent          1 25.12.2026 14:55:08
+--- result 22 (1 rows) ---
+outbox_sent inbox_processed errors
+----------- --------------- ------
+          0               0      0
+--- result 23 (1 rows) ---
+step                                                                             
+----                                                                             
+=== 5. Повторная доставка event_id: повторной обработки нет (идемпотентность) ===
+--- result 24 (1 rows) ---
+redelivered_event_id   inbox_rows_for_event ext_outbox_status payment_status
+--------------------   -------------------- ----------------- --------------
+evt-sync-demo-74281921                    1 sent              succeeded
+--- result 25 (1 rows) ---
+step                                                   
+----                                                   
+=== 6. Журнал синхронизации (последние 10 запусков) ===
+--- result 26 (8 rows) ---
+log_id sync_name                   direction started_at          finished_at         rows_processed status  error_text
+------ ---------                   --------- ----------          -----------         -------------- ------  ----------
+     8 ext_payment_events_to_inbox inbound   25.12.2026 14:55:08 25.12.2026 14:55:08              0 success           
+     7 outbox_to_ext_payment       outbound  25.12.2026 14:55:08 25.12.2026 14:55:08              0 success           
+     6 ext_payment_events_to_inbox inbound   25.12.2026 14:55:08 25.12.2026 14:55:08              0 success           
+     5 outbox_to_ext_payment       outbound  25.12.2026 14:55:08 25.12.2026 14:55:08              1 success           
+     4 ext_payment_events_to_inbox inbound   25.12.2026 14:55:08 25.12.2026 14:55:08              1 success           
+     3 outbox_to_ext_payment       outbound  25.12.2026 14:55:08 25.12.2026 14:55:08              0 success           
+     2 ext_payment_events_to_inbox inbound   25.12.2026 14:55:08 25.12.2026 14:55:08              0 success           
+     1 outbox_to_ext_payment       outbound  25.12.2026 14:55:08 25.12.2026 14:55:08              1 success
+--- result 27 (1 rows) ---
+step                              
+----                              
+=== 7. Состояние синхронизации ===
+--- result 28 (2 rows) ---
+sync_name                   last_sync_at        last_value  updated_at         
+---------                   ------------        ----------  ----------         
+ext_payment_events_to_inbox 25.12.2026 14:55:08 processed:0 25.12.2026 14:55:08
+outbox_to_ext_payment       25.12.2026 14:55:08 sent:0      25.12.2026 14:55:08
+--- result 29 (1 rows) ---
+step                                              
+----                                              
+=== 8. Итоговые объекты обмена по демо-платежу ===
+--- result 30 (1 rows) ---
+demo_suffix booking_id payment_id provider_ref       event_id              
+----------- ---------- ---------- ------------       --------              
+74281921             5          5 sync-demo-74281921 evt-sync-demo-74281921
+Executed batches: 3

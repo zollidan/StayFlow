@@ -1,0 +1,437 @@
+openapi: 3.0.3
+info:
+  title: StayFlow — API внешнего платёжного модуля (M1)
+  version: 1.0.0
+  description: |
+    Контракт интерфейса I1/I2 между ядром StayFlow и обособленно производимым
+    внешним платёжным модулем (платёжный провайдер / банк).
+    Ядро StayFlow вызывает операции создания платёжного намерения, получения
+    статуса, отмены и возврата. Внешний модуль доставляет события оплаты
+    через webhook (см. раздел Webhooks в описании и отчёт по заданию 2).
+servers:
+  - url: https://sandbox.payments.example.invalid/v1
+    description: Песочница (sandbox) платёжного провайдера
+  - url: https://payments.example.invalid/v1
+    description: Промышленный контур
+  - url: http://mock-provider:8085/v1
+    description: Локальный учебный mock-провайдер StayFlow
+security:
+  - ApiKeyAuth: []
+tags:
+  - name: PaymentIntents
+    description: Платёжные намерения (оплата бронирования)
+  - name: Refunds
+    description: Возвраты по оплаченным бронированиям
+  - name: Webhooks
+    description: Исходящие события внешнего модуля в адрес ядра StayFlow
+paths:
+  /payment-intents:
+    post:
+      tags: [PaymentIntents]
+      summary: Создать платёжное намерение
+      operationId: createPaymentIntent
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentIntentRequest'
+            example:
+              booking_id: 3
+              amount: 19350.00
+              currency: RUB
+              description: "Отель «Казань», номер 101, 03.02.2027–05.02.2027"
+              customer_ref: "guest:1"
+              return_url: "https://stayflow.example.invalid/bookings/3"
+              metadata:
+                source: stayflow
+                hotel_id: 34
+      responses:
+        '201':
+          description: Платёжное намерение создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIntentResponse'
+        '200':
+          description: Идемпотентный повтор — возвращается ранее созданное намерение
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIntentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Конфликт идемпотентности (ключ уже использован с другими параметрами)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /payment-intents/{provider_ref}:
+    get:
+      tags: [PaymentIntents]
+      summary: Получить статус платёжного намерения
+      operationId: getPaymentIntent
+      parameters:
+        - $ref: '#/components/parameters/ProviderRef'
+      responses:
+        '200':
+          description: Текущее состояние платежа
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIntentResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /payment-intents/{provider_ref}/cancel:
+    post:
+      tags: [PaymentIntents]
+      summary: Отменить неоплаченное платёжное намерение
+      operationId: cancelPaymentIntent
+      parameters:
+        - $ref: '#/components/parameters/ProviderRef'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Намерение отменено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIntentResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Намерение уже завершено и не может быть отменено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /refunds:
+    post:
+      tags: [Refunds]
+      summary: Создать возврат по успешному платежу
+      operationId: createRefund
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+            example:
+              provider_ref: "prov-2027-000003"
+              amount: 19350.00
+              currency: RUB
+              reason: "Отмена брони по запросу гостя"
+      responses:
+        '201':
+          description: Возврат создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundResponse'
+        '200':
+          description: Идемпотентный повтор
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Сумма возврата превышает доступную сумму платежа
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /refunds/{refund_id}:
+    get:
+      tags: [Refunds]
+      summary: Получить статус возврата
+      operationId: getRefund
+      parameters:
+        - name: refund_id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: Статус возврата
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+x-webhooks:
+  payment.succeeded:
+    post:
+      summary: Платёж успешно завершён
+      description: |
+        Внешний модуль отправляет событие на POST /api/webhooks/payments ядра StayFlow.
+        Заголовки: X-Provider-Signature = hex(HMAC-SHA256(raw_body, PAYMENT_WEBHOOK_SECRET)),
+        X-Event-Id = event_id. Повторная доставка выполняется до 3 раз; event_id идемпотентен.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentWebhookEvent'
+            example:
+              event_id: "evt-2027-000003-succeeded"
+              event_type: payment.succeeded
+              provider_ref: "prov-2027-000003"
+              status: succeeded
+              amount: 19350.00
+              currency: RUB
+              occurred_at: "2027-02-03T12:00:00Z"
+              booking_id: 3
+      responses:
+        '200':
+          description: Событие принято и обработано (в т.ч. идемпотентно)
+        '400':
+          description: Неверная подпись, формат или неизвестное событие
+  payment.failed:
+    post:
+      summary: Платёж отклонён
+      description: Событие с event_type = payment.failed и причиной отказа (failure_code, failure_message).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentWebhookEvent'
+      responses:
+        '200':
+          description: Событие принято
+        '400':
+          description: Неверная подпись или формат
+  payment.refunded:
+    post:
+      summary: Возврат выполнен
+      description: Событие с event_type = payment.refunded; переводит платёж в статус refunded.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentWebhookEvent'
+      responses:
+        '200':
+          description: Событие принято
+        '400':
+          description: Неверная подпись или формат
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: API-ключ внешнего модуля (в production — OAuth 2.0 client credentials)
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Уникальный ключ идемпотентности операции; повтор с тем же ключом возвращает тот же результат
+      schema:
+        type: string
+        maxLength: 100
+        example: "payment:3:2027-02-03T12:00:00"
+    ProviderRef:
+      name: provider_ref
+      in: path
+      required: true
+      description: Идентификатор платежа на стороне внешнего модуля
+      schema:
+        type: string
+        maxLength: 100
+        example: "prov-2027-000003"
+  responses:
+    BadRequest:
+      description: Некорректный запрос (валидация полей)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Отсутствует или неверный API-ключ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Объект не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    PaymentIntentRequest:
+      type: object
+      required: [booking_id, amount, currency]
+      properties:
+        booking_id:
+          type: integer
+          format: int64
+          description: Идентификатор бронирования в ядре StayFlow
+          example: 3
+        amount:
+          type: number
+          format: decimal
+          description: Сумма к оплате (должна совпадать с bookings.bookings.total_amount)
+          example: 19350.00
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: RUB
+        description:
+          type: string
+          maxLength: 300
+        customer_ref:
+          type: string
+          maxLength: 100
+          description: Идентификатор плательщика (guest_user_id / email)
+        return_url:
+          type: string
+          format: uri
+          description: URL возврата после оплаты
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+          description: Дополнительные сведения (hotel_id, room_id, source и т.п.)
+    PaymentIntentResponse:
+      type: object
+      required: [provider_ref, status]
+      properties:
+        provider_ref:
+          type: string
+          maxLength: 100
+          example: "prov-2027-000003"
+        status:
+          type: string
+          enum: [pending, succeeded, failed, cancelled]
+        amount:
+          type: number
+          format: decimal
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        payment_url:
+          type: string
+          format: uri
+          nullable: true
+          description: Ссылка на платёжную страницу (для pending)
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+    RefundRequest:
+      type: object
+      required: [provider_ref, amount]
+      properties:
+        provider_ref:
+          type: string
+          maxLength: 100
+        amount:
+          type: number
+          format: decimal
+          description: Сумма возврата; 0 < amount <= суммы успешного платежа
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        reason:
+          type: string
+          maxLength: 300
+    RefundResponse:
+      type: object
+      required: [refund_id, provider_ref, amount, status]
+      properties:
+        refund_id:
+          type: string
+          maxLength: 100
+        provider_ref:
+          type: string
+          maxLength: 100
+        amount:
+          type: number
+          format: decimal
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        status:
+          type: string
+          enum: [pending, succeeded, failed]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    PaymentWebhookEvent:
+      type: object
+      required: [event_id, event_type, provider_ref, status, amount, currency]
+      properties:
+        event_id:
+          type: string
+          maxLength: 100
+          description: Уникальный идентификатор события; используется для идемпотентности (inbox.message_id)
+        event_type:
+          type: string
+          enum: [payment.succeeded, payment.failed, payment.refunded]
+        provider_ref:
+          type: string
+          maxLength: 100
+        status:
+          type: string
+          enum: [succeeded, failed, refunded]
+        amount:
+          type: number
+          format: decimal
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        booking_id:
+          type: integer
+          format: int64
+          nullable: true
+        failure_code:
+          type: string
+          maxLength: 64
+          nullable: true
+        failure_message:
+          type: string
+          maxLength: 500
+          nullable: true
+        occurred_at:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: invalid_request
+        message:
+          type: string
+          example: "Поле amount должно быть больше 0"
+        request_id:
+          type: string
+          nullable: true

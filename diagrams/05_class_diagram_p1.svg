@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" font-family="Arial, Segoe UI, sans-serif">
+<rect x="0" y="0" width="1600" height="1080" fill="#FFFFFF"/>
+<text x="36" y="38.8" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#0F172A">Диаграмма классов StayFlow — доменные сущности (UML)</text>
+<text x="36" y="66" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="400" fill="#475569">Сущности предметной области, их атрибуты, методы и связи; перечисления статусов. Соответствуют таблицам схем identity, catalog, bookings, payments, support.</text>
+<rect x="30" y="78" width="1540" height="2" rx="0" fill="#CBD5E1" fill-opacity="1" stroke="none" stroke-width="1.5"/>
+<text x="800" y="84.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<rect x="30" y="120" width="320" height="168" rx="0" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.5"/>
+<rect x="30" y="120" width="320" height="28" rx="0" fill="#4338CA" stroke="#4F46E5" stroke-width="1.5"/>
+<text x="190" y="139.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">User (identity.users)</text>
+<text x="42" y="164.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- userId : int</text>
+<text x="42" y="179.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- login : string {unique}</text>
+<text x="42" y="194.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- displayName : string</text>
+<text x="42" y="209.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- roleCode : RoleCode</text>
+<text x="42" y="224.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- passwordHash : string</text>
+<text x="42" y="239.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- createdAt : datetime</text>
+<path d="M 30 245 H 350" stroke="#4F46E5" stroke-width="1" fill="none"/>
+<text x="42" y="262.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ hasRole(role : RoleCode) : bool</text>
+<text x="42" y="277.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ canOwnHotel() : bool</text>
+<rect x="410" y="120" width="300" height="108" rx="0" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+<rect x="410" y="120" width="300" height="28" rx="0" fill="#047857" stroke="#059669" stroke-width="1.5"/>
+<text x="560" y="139.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">City (catalog.cities)</text>
+<text x="422" y="164.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- cityId : int</text>
+<text x="422" y="179.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- name : string {unique}</text>
+<text x="422" y="194.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- region : string</text>
+<path d="M 410 200 H 710" stroke="#059669" stroke-width="1" fill="none"/>
+<text x="422" y="217.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ validateRegion() : bool</text>
+<rect x="410" y="330" width="300" height="153" rx="0" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+<rect x="410" y="330" width="300" height="28" rx="0" fill="#047857" stroke="#059669" stroke-width="1.5"/>
+<text x="560" y="349.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">Hotel (catalog.hotels)</text>
+<text x="422" y="374.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- hotelId : int</text>
+<text x="422" y="389.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- ownerUserId : int</text>
+<text x="422" y="404.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- name : string</text>
+<text x="422" y="419.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- city : string</text>
+<text x="422" y="434.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- address : string</text>
+<path d="M 410 440 H 710" stroke="#059669" stroke-width="1" fill="none"/>
+<text x="422" y="457.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ isOwnedBy(userId : int) : bool</text>
+<text x="422" y="472.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ roomCount() : int</text>
+<rect x="780" y="120" width="330" height="198" rx="0" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+<rect x="780" y="120" width="330" height="28" rx="0" fill="#047857" stroke="#059669" stroke-width="1.5"/>
+<text x="945" y="139.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">Room (catalog.rooms)</text>
+<text x="792" y="164.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- roomId : int</text>
+<text x="792" y="179.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- hotelId : int</text>
+<text x="792" y="194.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- roomNumber : string</text>
+<text x="792" y="209.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- capacity : int {&gt; 0}</text>
+<text x="792" y="224.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- nightlyRate : decimal(12,2)</text>
+<text x="792" y="239.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- status : RoomStatus</text>
+<text x="792" y="254.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- rejectionReason : string?</text>
+<path d="M 780 260 H 1110" stroke="#059669" stroke-width="1" fill="none"/>
+<text x="792" y="277.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ isEditable() : bool</text>
+<text x="792" y="292.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ canBePublished() : bool</text>
+<text x="792" y="307.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ nightlyTotal(nights : int) : decimal</text>
+<rect x="780" y="460" width="340" height="273" rx="0" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+<rect x="780" y="460" width="340" height="28" rx="0" fill="#1D4ED8" stroke="#2563EB" stroke-width="1.5"/>
+<text x="950" y="479.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">Booking (bookings.bookings)</text>
+<text x="792" y="504.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- bookingId : int</text>
+<text x="792" y="519.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- guestUserId : int</text>
+<text x="792" y="534.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- roomId : int</text>
+<text x="792" y="549.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- hotelName, roomNumber : string</text>
+<text x="792" y="564.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- checkIn, checkOut : date</text>
+<text x="792" y="579.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- guestCount : int</text>
+<text x="792" y="594.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- nightlyRate, totalAmount : decimal</text>
+<text x="792" y="609.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- status : BookingStatus</text>
+<text x="792" y="624.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- holdUntil : datetime</text>
+<text x="792" y="639.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- confirmedPaymentId : int?</text>
+<text x="792" y="654.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- cancellationReason : string?</text>
+<path d="M 780 660 H 1120" stroke="#2563EB" stroke-width="1" fill="none"/>
+<text x="792" y="677.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ isHoldActive(now : datetime) : bool</text>
+<text x="792" y="692.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ calculateTotal() : decimal</text>
+<text x="792" y="707.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ cancel(reason : string) : void</text>
+<text x="792" y="722.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ confirm(paymentId : int) : void</text>
+<rect x="410" y="620" width="320" height="213" rx="0" fill="#FDF2F8" stroke="#DB2777" stroke-width="1.5"/>
+<rect x="410" y="620" width="320" height="28" rx="0" fill="#BE185D" stroke="#DB2777" stroke-width="1.5"/>
+<text x="570" y="639.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">SupportTicket (support.support_tickets)</text>
+<text x="422" y="664.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- ticketId : int</text>
+<text x="422" y="679.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- bookingId : int</text>
+<text x="422" y="694.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- guestUserId : int</text>
+<text x="422" y="709.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- assignedUserId : int?</text>
+<text x="422" y="724.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- subject : string</text>
+<text x="422" y="739.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- message : string?</text>
+<text x="422" y="754.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- status : TicketStatus</text>
+<text x="422" y="769.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- resolutionNote : string?</text>
+<text x="422" y="784.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- resolvedAt : datetime?</text>
+<path d="M 410 790 H 730" stroke="#DB2777" stroke-width="1" fill="none"/>
+<text x="422" y="807.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ assign(userId : int) : void</text>
+<text x="422" y="822.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ changeStatus(status : TicketStatus, note : string) : void</text>
+<rect x="1170" y="120" width="340" height="228" rx="0" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5"/>
+<rect x="1170" y="120" width="340" height="28" rx="0" fill="#C2410C" stroke="#EA580C" stroke-width="1.5"/>
+<text x="1340" y="139.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">Payment (payments.payments)</text>
+<text x="1182" y="164.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- paymentId : int</text>
+<text x="1182" y="179.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- bookingId : int</text>
+<text x="1182" y="194.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- providerRef : string {unique}</text>
+<text x="1182" y="209.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- amount : decimal(12,2)</text>
+<text x="1182" y="224.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- currency : char(3)</text>
+<text x="1182" y="239.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- status : PaymentStatus</text>
+<text x="1182" y="254.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- failureCode / exceptionCode : string?</text>
+<text x="1182" y="269.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- exceptionResolvedAt : datetime?</text>
+<text x="1182" y="284.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- resolvedByUserId : int?</text>
+<path d="M 1170 290 H 1510" stroke="#EA580C" stroke-width="1" fill="none"/>
+<text x="1182" y="307.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ isSucceeded() : bool</text>
+<text x="1182" y="322.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ canBeRefunded() : bool</text>
+<text x="1182" y="337.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ resolveException(userId, note) : void</text>
+<rect x="1170" y="520" width="330" height="153" rx="0" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5"/>
+<rect x="1170" y="520" width="330" height="28" rx="0" fill="#C2410C" stroke="#EA580C" stroke-width="1.5"/>
+<text x="1335" y="539.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">PaymentWebhookEvent</text>
+<text x="1182" y="564.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- eventId : string {PK}</text>
+<text x="1182" y="579.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- providerRef : string</text>
+<text x="1182" y="594.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- eventType : string</text>
+<text x="1182" y="609.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- payload : string (JSON)</text>
+<text x="1182" y="624.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- processingResult : string</text>
+<text x="1182" y="639.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- receivedAt : datetime</text>
+<path d="M 1170 645 H 1500" stroke="#EA580C" stroke-width="1" fill="none"/>
+<text x="1182" y="662.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ isDuplicate() : bool</text>
+<rect x="30" y="860" width="230" height="123" rx="0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+<rect x="30" y="860" width="230" height="28" rx="0" fill="#475569" stroke="#64748B" stroke-width="1.5"/>
+<text x="145" y="879.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">«enum» RoomStatus</text>
+<text x="42" y="904.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">draft</text>
+<text x="42" y="919.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">pending</text>
+<text x="42" y="934.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">published</text>
+<text x="42" y="949.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">rejected</text>
+<text x="42" y="964.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">archived</text>
+<path d="M 30 970 H 260" stroke="#64748B" stroke-width="1" fill="none"/>
+<rect x="275" y="860" width="280" height="123" rx="0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+<rect x="275" y="860" width="280" height="28" rx="0" fill="#475569" stroke="#64748B" stroke-width="1.5"/>
+<text x="415" y="879.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">«enum» BookingStatus</text>
+<text x="287" y="904.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">pending_payment</text>
+<text x="287" y="919.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">confirmed</text>
+<text x="287" y="934.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">cancelled</text>
+<text x="287" y="949.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">expired</text>
+<text x="287" y="964.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">completed</text>
+<path d="M 275 970 H 555" stroke="#64748B" stroke-width="1" fill="none"/>
+<rect x="570" y="860" width="245" height="108" rx="0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+<rect x="570" y="860" width="245" height="28" rx="0" fill="#475569" stroke="#64748B" stroke-width="1.5"/>
+<text x="692.5" y="879.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">«enum» PaymentStatus</text>
+<text x="582" y="904.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">pending</text>
+<text x="582" y="919.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">succeeded</text>
+<text x="582" y="934.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">failed</text>
+<text x="582" y="949.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">refunded</text>
+<path d="M 570 955 H 815" stroke="#64748B" stroke-width="1" fill="none"/>
+<rect x="830" y="860" width="250" height="108" rx="0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+<rect x="830" y="860" width="250" height="28" rx="0" fill="#475569" stroke="#64748B" stroke-width="1.5"/>
+<text x="955" y="879.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">«enum» TicketStatus</text>
+<text x="842" y="904.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">open</text>
+<text x="842" y="919.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">in_progress</text>
+<text x="842" y="934.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">resolved</text>
+<text x="842" y="949.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">rejected</text>
+<path d="M 830 955 H 1080" stroke="#64748B" stroke-width="1" fill="none"/>
+<rect x="1095" y="860" width="290" height="138" rx="0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+<rect x="1095" y="860" width="290" height="28" rx="0" fill="#475569" stroke="#64748B" stroke-width="1.5"/>
+<text x="1240" y="879.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">«enum» RoleCode</text>
+<text x="1107" y="904.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">guest</text>
+<text x="1107" y="919.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">hotel_representative</text>
+<text x="1107" y="934.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">moderator</text>
+<text x="1107" y="949.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">booking_operator</text>
+<text x="1107" y="964.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">support</text>
+<text x="1107" y="979.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">operations_manager</text>
+<path d="M 1095 985 H 1385" stroke="#64748B" stroke-width="1" fill="none"/>
+<text x="36" y="1036.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#475569">Связи «1 : 0..*» — внешние ключи и логические ссылки сервисов. Атрибуты с «?» допускают NULL. Перечисления соответствуют CHECK-ограничениям в БД.</text>
+<polyline points="350,178.8 385,170 385,382 410,375.9" fill="none" stroke="#4F46E5" stroke-width="1.8"/>
+<polygon points="410,375.9 402.3,382.4 400.2,373.7" fill="#4F46E5"/>
+<rect x="331.7" y="271.5" width="106.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="385" y="284.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">1 : 0..*  владеет</text>
+<polyline points="560,228 560,330" fill="none" stroke="#059669" stroke-width="1.8"/>
+<polygon points="560,330 555.5,321 564.5,321" fill="#059669"/>
+<rect x="495.1" y="269.5" width="129.8" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="560" y="282.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">1 : 0..*  city = name</text>
+<polyline points="710,383.6 780,248.7" fill="none" stroke="#059669" stroke-width="1.8"/>
+<polygon points="780,248.7 779.8,258.8 771.9,254.6" fill="#059669"/>
+<rect x="717.8" y="329.5" width="54.4" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="745" y="342.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">1 : 0..*</text>
+<polyline points="945,318 950,460" fill="none" stroke="#2563EB" stroke-width="1.8"/>
+<polygon points="950,460 945.2,451.2 954.2,450.8" fill="#2563EB"/>
+<rect x="891.7" y="363.5" width="106.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="945" y="376.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">1 : 0..*  room_id</text>
+<polyline points="350,264.5 385,242 385,575 780,591" fill="none" stroke="#2563EB" stroke-width="1.8"/>
+<polygon points="780,591 770.8,595.2 771.2,586.2" fill="#2563EB"/>
+<rect x="512.5" y="557.5" width="95" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="560" y="570.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">1 : 0..*  guest</text>
+<polyline points="1120,514.6 1140,509 1140,301 1170,313.8" fill="none" stroke="#C2410C" stroke-width="1.8"/>
+<polygon points="1170,313.8 1160,314.4 1163.5,306.1" fill="#C2410C"/>
+<rect x="1112.8" y="401.5" width="54.4" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1140" y="414.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">1 : 0..*</text>
+<polyline points="1340,348 1335,520" fill="none" stroke="#C2410C" stroke-width="1.8"/>
+<polygon points="1335,520 1330.8,510.9 1339.8,511.1" fill="#C2410C"/>
+<rect x="1267.2" y="411.5" width="135.6" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1335" y="424.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">1 : 0..*  provider_ref</text>
+<polyline points="780,705.7 730,683.9" fill="none" stroke="#BE185D" stroke-width="1.8"/>
+<polygon points="730,683.9 740,683.4 736.5,691.6" fill="#BE185D"/>
+<rect x="717.8" y="651.5" width="54.4" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="745" y="664.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">1 : 0..*</text>
+<polyline points="190,288 190,729 410,737.2" fill="none" stroke="#BE185D" stroke-width="1.8"/>
+<polygon points="410,737.2 400.8,741.3 401.2,732.3" fill="#BE185D"/>
+<rect x="219.4" y="711.8" width="151.3" height="16.5" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="295" y="724.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#0F172A">1 : 0..*  guest / assigned</text>
+</svg>

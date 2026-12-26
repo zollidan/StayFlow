@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="1060" viewBox="0 0 1760 1060" font-family="Arial, Segoe UI, sans-serif">
+<rect x="0" y="0" width="1760" height="1060" fill="#FFFFFF"/>
+<text x="36" y="38.8" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#0F172A">Модифицированная инфологическая модель StayFlow для обмена через программные интерфейсы</text>
+<text x="36" y="66" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="400" fill="#475569">Фиолетовым выделены новые объекты: схема integration (outbox, inbox, sync_state, sync_log, api_clients) и схема внешнего модуля ext_payment.</text>
+<rect x="30" y="78" width="1700" height="2" rx="0" fill="#CBD5E1" fill-opacity="1" stroke="none" stroke-width="1.5"/>
+<text x="880" y="84.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<rect x="50" y="140" width="350" height="168" rx="0" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5"/>
+<path d="M 50 168 H 400" stroke="#EA580C" stroke-width="1.5" fill="none"/>
+<rect x="50" y="140" width="350" height="28" rx="0" fill="#C2410C" stroke="#EA580C" stroke-width="1.5"/>
+<text x="225" y="159.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">payments.payments (ядро, изменено)</text>
+<text x="62" y="187.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">PK  payment_id            int IDENTITY</text>
+<text x="62" y="203.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">FK  booking_id            int → bookings.booking_id</text>
+<text x="62" y="219.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">UQ  provider_ref          nvarchar(100)</text>
+<text x="62" y="235.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     amount, currency      decimal(12,2), char(3)</text>
+<text x="62" y="251.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     status                pending|succeeded|failed|refunded</text>
+<text x="62" y="267.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     exception_code        nvarchar(64) NULL</text>
+<text x="62" y="283.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     exception_resolved_at datetime2 NULL</text>
+<text x="62" y="299.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     created_at, updated_at datetime2</text>
+<rect x="50" y="480" width="350" height="136" rx="0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+<path d="M 50 508 H 400" stroke="#64748B" stroke-width="1.5" fill="none"/>
+<rect x="50" y="480" width="350" height="28" rx="0" fill="#475569" stroke="#64748B" stroke-width="1.5"/>
+<text x="225" y="499.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">payments.payment_webhook_events (ядро)</text>
+<text x="62" y="527.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">PK  event_id          nvarchar(100)</text>
+<text x="62" y="543.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     provider_ref      nvarchar(100)</text>
+<text x="62" y="559.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     event_type        nvarchar(50)</text>
+<text x="62" y="575.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     payload           nvarchar(max)</text>
+<text x="62" y="591.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     processing_result nvarchar(200)</text>
+<text x="62" y="607.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     received_at       datetime2</text>
+<rect x="600" y="110" width="380" height="216" rx="0" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+<path d="M 600 138 H 980" stroke="#7C3AED" stroke-width="1.5" fill="none"/>
+<rect x="600" y="110" width="380" height="28" rx="0" fill="#5B21B6" stroke="#7C3AED" stroke-width="1.5"/>
+<text x="790" y="129.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">integration.outbox (новое)</text>
+<text x="612" y="157.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">PK  outbox_id       bigint IDENTITY</text>
+<text x="612" y="173.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     aggregate_type  varchar(40)   -- payment, refund</text>
+<text x="612" y="189.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     aggregate_id    int</text>
+<text x="612" y="205.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     event_type      varchar(64)   -- payment.created / changed</text>
+<text x="612" y="221.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     topic           varchar(100)  -- payment-intents</text>
+<text x="612" y="237.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     payload         nvarchar(max) -- JSON по контракту</text>
+<text x="612" y="253.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     status          pending|processing|sent|failed</text>
+<text x="612" y="269.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     attempts        int DEFAULT 0</text>
+<text x="612" y="285.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     created_at      datetime2 DEFAULT SYSUTCDATETIME()</text>
+<text x="612" y="301.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     processed_at    datetime2 NULL</text>
+<text x="612" y="317.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     last_error      nvarchar(1000) NULL</text>
+<rect x="600" y="480" width="380" height="184" rx="0" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+<path d="M 600 508 H 980" stroke="#7C3AED" stroke-width="1.5" fill="none"/>
+<rect x="600" y="480" width="380" height="28" rx="0" fill="#5B21B6" stroke="#7C3AED" stroke-width="1.5"/>
+<text x="790" y="499.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">integration.inbox (новое)</text>
+<text x="612" y="527.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">PK  inbox_id     bigint IDENTITY</text>
+<text x="612" y="543.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">UQ  message_id   nvarchar(100)  -- = event_id</text>
+<text x="612" y="559.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     source       varchar(60)    -- ext_payment</text>
+<text x="612" y="575.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     event_type   varchar(64)    -- payment.succeeded / failed</text>
+<text x="612" y="591.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     payload      nvarchar(max)  -- JSON события</text>
+<text x="612" y="607.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     status       received|processing|processed|failed</text>
+<text x="612" y="623.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     received_at  datetime2 DEFAULT SYSUTCDATETIME()</text>
+<text x="612" y="639.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     processed_at datetime2 NULL</text>
+<text x="612" y="655.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     error_text   nvarchar(1000) NULL</text>
+<rect x="1040" y="640" width="330" height="104" rx="0" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+<path d="M 1040 668 H 1370" stroke="#7C3AED" stroke-width="1.5" fill="none"/>
+<rect x="1040" y="640" width="330" height="28" rx="0" fill="#5B21B6" stroke="#7C3AED" stroke-width="1.5"/>
+<text x="1205" y="659.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">integration.sync_state</text>
+<text x="1052" y="687.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">PK  sync_name     varchar(80)  -- outbox_to_ext, ext_to_inbox</text>
+<text x="1052" y="703.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     last_sync_at datetime2</text>
+<text x="1052" y="719.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     last_value   nvarchar(100) NULL</text>
+<text x="1052" y="735.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     updated_at   datetime2</text>
+<rect x="1390" y="640" width="340" height="168" rx="0" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+<path d="M 1390 668 H 1730" stroke="#7C3AED" stroke-width="1.5" fill="none"/>
+<rect x="1390" y="640" width="340" height="28" rx="0" fill="#5B21B6" stroke="#7C3AED" stroke-width="1.5"/>
+<text x="1560" y="659.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">integration.sync_log</text>
+<text x="1402" y="687.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">PK  log_id        bigint IDENTITY</text>
+<text x="1402" y="703.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     sync_name     varchar(80)</text>
+<text x="1402" y="719.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     direction     varchar(20)  -- outbound / inbound</text>
+<text x="1402" y="735.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     started_at    datetime2</text>
+<text x="1402" y="751.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     finished_at   datetime2 NULL</text>
+<text x="1402" y="767.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     rows_processed int DEFAULT 0</text>
+<text x="1402" y="783.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     status        running|success|failed</text>
+<text x="1402" y="799.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     error_text    nvarchar(1000) NULL</text>
+<rect x="50" y="760" width="330" height="136" rx="0" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+<path d="M 50 788 H 380" stroke="#7C3AED" stroke-width="1.5" fill="none"/>
+<rect x="50" y="760" width="330" height="28" rx="0" fill="#5B21B6" stroke="#7C3AED" stroke-width="1.5"/>
+<text x="215" y="779.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">integration.api_clients (новое)</text>
+<text x="62" y="807.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">PK  client_id     int IDENTITY</text>
+<text x="62" y="823.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     client_name   nvarchar(100) -- ext_payment</text>
+<text x="62" y="839.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     api_key_hash  nvarchar(255)</text>
+<text x="62" y="855.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     scopes        varchar(300) -- payments:write,refunds:write</text>
+<text x="62" y="871.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     is_active     bit DEFAULT 1</text>
+<text x="62" y="887.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     created_at    datetime2</text>
+<rect x="1080" y="110" width="380" height="168" rx="0" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+<path d="M 1080 138 H 1460" stroke="#2563EB" stroke-width="1.5" fill="none"/>
+<rect x="1080" y="110" width="380" height="28" rx="0" fill="#1D4ED8" stroke="#2563EB" stroke-width="1.5"/>
+<text x="1270" y="129.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">ext_payment.payment_intents (внешний модуль)</text>
+<text x="1092" y="157.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">PK  intent_id        bigint IDENTITY</text>
+<text x="1092" y="173.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">UQ  idempotency_key  nvarchar(100)</text>
+<text x="1092" y="189.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     booking_id       int           -- ссылка ядра (без FK)</text>
+<text x="1092" y="205.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     amount           decimal(12,2)</text>
+<text x="1092" y="221.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     currency         char(3)</text>
+<text x="1092" y="237.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     status           pending|succeeded|failed|cancelled</text>
+<text x="1092" y="253.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     provider_ref     nvarchar(100)</text>
+<text x="1092" y="269.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     created_at, updated_at datetime2</text>
+<rect x="1080" y="400" width="380" height="184" rx="0" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+<path d="M 1080 428 H 1460" stroke="#2563EB" stroke-width="1.5" fill="none"/>
+<rect x="1080" y="400" width="380" height="28" rx="0" fill="#1D4ED8" stroke="#2563EB" stroke-width="1.5"/>
+<text x="1270" y="419.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">ext_payment.outbox (внешний модуль)</text>
+<text x="1092" y="447.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">PK  outbox_id    bigint IDENTITY</text>
+<text x="1092" y="463.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">UQ  event_id     nvarchar(100)</text>
+<text x="1092" y="479.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     provider_ref nvarchar(100)</text>
+<text x="1092" y="495.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     event_type   varchar(64) -- payment.succeeded / failed</text>
+<text x="1092" y="511.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     payload      nvarchar(max) -- JSON</text>
+<text x="1092" y="527.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     status       pending|sent|failed</text>
+<text x="1092" y="543.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     attempts     int DEFAULT 0</text>
+<text x="1092" y="559.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     created_at   datetime2</text>
+<text x="1092" y="575.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     sent_at      datetime2 NULL</text>
+<rect x="1490" y="110" width="250" height="136" rx="0" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+<path d="M 1490 138 H 1740" stroke="#2563EB" stroke-width="1.5" fill="none"/>
+<rect x="1490" y="110" width="250" height="28" rx="0" fill="#1D4ED8" stroke="#2563EB" stroke-width="1.5"/>
+<text x="1615" y="129.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">ext_payment.refunds</text>
+<text x="1502" y="157.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">PK  refund_id    bigint IDENTITY</text>
+<text x="1502" y="173.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     provider_ref nvarchar(100)</text>
+<text x="1502" y="189.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     amount       decimal(12,2)</text>
+<text x="1502" y="205.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     reason       nvarchar(300)</text>
+<text x="1502" y="221.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     status       pending|succeeded|failed</text>
+<text x="1502" y="237.6" text-anchor="start" font-family="Consolas, Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">     created_at   datetime2</text>
+<text x="36" y="946.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#475569">Потоки: 1 — триггер payments → outbox; 2 — usp_SyncPaymentOutbox → ext_payment.payment_intents; 3 — результат оплаты → ext_payment.outbox; 4 — приём событий → integration.inbox; 5 — обработка inbox → payments (status, exception).</text>
+<text x="36" y="974.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#475569">Служебные таблицы: integration.sync_state (курсор), integration.sync_log (журнал), integration.api_clients (ключи и scopes). Идемпотентность: inbox.message_id, ext_payment.payment_intents.idempotency_key.</text>
+<polyline points="400,190.4 600,164" fill="none" stroke="#7C3AED" stroke-width="2"/>
+<polygon points="600,164 591.7,169.6 590.5,160.7" fill="#7C3AED"/>
+<polyline points="980,164 1080,152" fill="none" stroke="#7C3AED" stroke-width="2"/>
+<polygon points="1080,152 1071.6,157.5 1070.5,148.6" fill="#7C3AED"/>
+<polyline points="1270,278 1270,400" fill="none" stroke="#2563EB" stroke-width="2"/>
+<polygon points="1270,400 1265.5,391 1274.5,391" fill="#2563EB"/>
+<rect x="1221.9" y="336.8" width="96.2" height="16.5" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1270" y="349.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#0F172A">результат оплаты</text>
+<polyline points="1080,482.8 980,507.6" fill="none" stroke="#7C3AED" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="980,507.6 987.7,501.1 989.8,509.8" fill="#7C3AED"/>
+<polyline points="600,562.8 490,563 490,285 400,284.5" fill="none" stroke="#7C3AED" stroke-width="2"/>
+<polygon points="400,284.5 409,280 409,289" fill="#7C3AED"/>
+<polyline points="137.5,308 137.5,480" fill="none" stroke="#64748B" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polygon points="137.5,480 133,471 142,471" fill="#64748B"/>
+<polyline points="1490,178 1460,143.6" fill="none" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="6 4"/>
+<polygon points="1460,143.6 1469.3,147.4 1462.5,153.3" fill="#2563EB"/>
+</svg>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1620" height="960" viewBox="0 0 1620 960" font-family="Arial, Segoe UI, sans-serif">
+<rect x="0" y="0" width="1620" height="960" fill="#FFFFFF"/>
+<text x="36" y="38.8" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#0F172A">Экосистема StayFlow: категории участников и интерфейсы производителей внешних модулей</text>
+<text x="36" y="66" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="400" fill="#475569">Производитель основного продукта, производители внешних модулей (сообщество профессионалов / малых предпринимателей), куратор экосистемы, пользователи и инфраструктурные организации.</text>
+<rect x="30" y="78" width="1560" height="2" rx="0" fill="#CBD5E1" fill-opacity="1" stroke="none" stroke-width="1.5"/>
+<text x="810" y="84.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<rect x="560" y="250" width="500" height="150" rx="10" fill="#DCFCE7" fill-opacity="1" stroke="#16A34A" stroke-width="2"/>
+<text x="810" y="308.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.2" font-weight="400" fill="#0F172A">ПРОИЗВОДИТЕЛЬ ОСНОВНОГО ПРОДУКТА — StayFlow</text>
+<text x="810" y="322.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.2" font-weight="400" fill="#0F172A">Ядро: Gateway+SPA, Identity, Catalog, Booking,</text>
+<text x="810" y="336.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.2" font-weight="400" fill="#0F172A">Payments Core, Support, Data Core, Integration Adapter</text>
+<text x="810" y="350.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.2" font-weight="400" fill="#0F172A">Отвечает за платформу, контракты интерфейсов и качество продукта</text>
+<rect x="40" y="110" width="440" height="170" rx="10" fill="#FFEDD5" fill-opacity="1" stroke="#EA580C" stroke-width="2"/>
+<text x="50" y="159.2" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">ПРОИЗВОДИТЕЛИ ВНЕШНИХ МОДУЛЕЙ</text>
+<text x="50" y="172.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">(сообщество профессионалов и малых предпринимателей)</text>
+<text x="50" y="186.2" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A"></text>
+<text x="50" y="199.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">• платёжный провайдер / банк — M1 «Платёжный модуль»</text>
+<text x="50" y="213.2" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">• независимые разработчики дополнений:</text>
+<text x="50" y="226.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">  Channel Manager, отзывы, динамическое ценообразование</text>
+<text x="50" y="240.2" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">• интеграторы отраслевых решений для отелей</text>
+<rect x="1120" y="110" width="460" height="170" rx="10" fill="#E0E7FF" fill-opacity="1" stroke="#4F46E5" stroke-width="2"/>
+<text x="1130" y="159.2" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">КУРАТОР ЭКОСИСТЕМЫ — архитектурный комитет StayFlow</text>
+<text x="1130" y="172.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">(платформенная команда)</text>
+<text x="1130" y="186.2" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A"></text>
+<text x="1130" y="199.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">• ведёт OpenAPI / AsyncAPI-контракты и версии</text>
+<text x="1130" y="213.2" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">• реестр модулей, сертификация и conformance-тесты</text>
+<text x="1130" y="226.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">• sandbox, тестовые ключи, документация</text>
+<text x="1130" y="240.2" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">• правила работы с данными и SLA</text>
+<rect x="40" y="660" width="440" height="160" rx="10" fill="#ECFDF5" fill-opacity="1" stroke="#059669" stroke-width="2"/>
+<text x="50" y="711" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">ПОЛЬЗОВАТЕЛИ И ОПЕРАЦИОННЫЕ РОЛИ</text>
+<text x="50" y="724.5" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A"></text>
+<text x="50" y="738" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">• гости — поиск, бронирование, оплата, обращения</text>
+<text x="50" y="751.5" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">• представители отелей — номера, тарифы, черновики</text>
+<text x="50" y="765" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">• сотрудники StayFlow: модератор, оператор бронирований,</text>
+<text x="50" y="778.5" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">  специалист поддержки, руководитель (KPI/отчётность)</text>
+<rect x="1120" y="660" width="460" height="160" rx="10" fill="#FEF3C7" fill-opacity="1" stroke="#D97706" stroke-width="2"/>
+<text x="1130" y="711" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">ИНФРАСТРУКТУРНЫЕ ОРГАНИЗАЦИИ</text>
+<text x="1130" y="724.5" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A"></text>
+<text x="1130" y="738" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">• облако / хостинг, Docker-платформа</text>
+<text x="1130" y="751.5" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">• SQL Server / СУБД, резервное копирование</text>
+<text x="1130" y="765" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">• мониторинг, логирование, алертинг</text>
+<text x="1130" y="778.5" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#0F172A">• платёжная инфраструктура и каналы связи</text>
+<rect x="560" y="450" width="500" height="170" rx="10" fill="#FFFFFF" fill-opacity="1" stroke="#7C3AED" stroke-width="2"/>
+<text x="570" y="493.4" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">ИНТЕРФЕЙСЫ ВЗАИМОДЕЙСТВИЯ ПРОИЗВОДИТЕЛЕЙ МОДУЛЕЙ С ЯДРОМ</text>
+<text x="570" y="506.6" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A"></text>
+<text x="570" y="519.8" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">• I1. OpenAPI (REST/JSON) — синхронные операции модуля</text>
+<text x="570" y="533" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">• I2. События/вебхуки: AsyncAPI, HMAC-подпись, event_id, retry</text>
+<text x="570" y="546.2" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">• I3. Integration-слой: outbox / inbox, JSON, идемпотентность</text>
+<text x="570" y="559.4" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">• Регистрация модуля: реестр, версия, sandbox, сертификация</text>
+<text x="570" y="572.6" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">• Аутентификация: API-key / OAuth2 client credentials, scopes</text>
+<text x="570" y="585.8" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.6" font-weight="400" fill="#0F172A">• SLA, мониторинг, журнал обмена, порядок инцидентов</text>
+<text x="36" y="871.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#475569">Ключевая граница аутсорсинга (задание 2): модуль M1 производится внешней организацией и подключается к ядру через стандартизированные интерфейсы I1–I3.</text>
+<text x="36" y="899.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#475569">Куратор экосистемы не производит модуль, а поддерживает правила и инфраструктуру взаимодействия (контракты, реестр, sandbox, сертификация).</text>
+<polyline points="480,229 560,287.5" fill="none" stroke="#C2410C" stroke-width="2"/>
+<polygon points="560,287.5 550.1,285.8 555.4,278.6" fill="#C2410C"/>
+<rect x="460.9" y="187.8" width="118.2" height="16.5" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="520" y="200.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#0F172A">поставляет модуль M1</text>
+<polyline points="1120,229 1060,287.5" fill="none" stroke="#4F46E5" stroke-width="2"/>
+<polygon points="1060,287.5 1063.3,278 1069.6,284.4" fill="#4F46E5"/>
+<rect x="1055.7" y="207.5" width="68.6" height="29" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1090" y="220.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#0F172A">контракты,</text>
+<text x="1090" y="232.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#0F172A">реестр, SLA</text>
+<polyline points="810,400 810,450" fill="none" stroke="#7C3AED" stroke-width="2"/>
+<polygon points="810,450 805.5,441 814.5,441" fill="#7C3AED"/>
+<polyline points="560,362.5 520,362 520,708 480,708" fill="none" stroke="#059669" stroke-width="2"/>
+<polygon points="480,708 489,703.5 489,712.5" fill="#059669"/>
+<rect x="469.2" y="421.8" width="101.7" height="16.5" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="520" y="434.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#0F172A">сервисы SPA / API</text>
+<polyline points="1120,708 1070,708 1070,378 1060,377.5" fill="none" stroke="#D97706" stroke-width="2"/>
+<polygon points="1060,377.5 1069.2,373.5 1068.8,382.4" fill="#D97706"/>
+<rect x="1114.4" y="491.8" width="151.3" height="16.5" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1190" y="504.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#0F172A">размещение, БД, мониторинг</text>
+</svg>

@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" agent="StayFlow generator" version="24.0.0" type="device">
+<diagram id="page-b6ab329505a6" name="Модульная архитектура продукта StayFlow">
+    <mxGraphModel dx="1620" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1620" pageHeight="800" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Модульная архитектура продукта StayFlow" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontColor=#0F172A;fontStyle=1;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="12" width="1560" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Ядро продукта (производится командой StayFlow) и обособленно производимый внешний модуль M1 «Платёжный модуль (эквайринг)»; стандартизированные интерфейсы сочленения." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontColor=#475569;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="48" width="1560" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="titleline" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#CBD5E1;strokeColor=none;strokeWidth=1.5;fontSize=13;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="78" width="1560" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="core" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0F9FF;strokeColor=#0369A1;strokeWidth=1.5;fontSize=13;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="920" height="600" as="geometry" />
+        </mxCell>
+        <mxCell id="core_title" value="ЯДРО ПРОДУКТА StayFlow (производитель основного продукта)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontColor=#075985;fontStyle=1;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="55" y="118" width="890" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_gateway" value="API Gateway + React SPA (:8080)&lt;br&gt;маршрутизация /api/* · JWT-проверка · SPA" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="65" y="160" width="270" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_identity" value="Identity &amp;amp; Access (:8081)&lt;br&gt;пользователи · роли · JWT · bcrypt" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="365" y="160" width="270" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_catalog" value="Catalog &amp;amp; Moderation (:8082)&lt;br&gt;города · отели · номера · модерация" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="665" y="160" width="270" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_booking" value="Booking Engine (:8083)&lt;br&gt;поиск · резерв 15 мин · отмена · отчёт" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="65" y="280" width="270" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_payments" value="Payments Core (:8084)&lt;br&gt;платежи · вебхуки · исключения · возвраты" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="365" y="280" width="270" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_support" value="Support &amp;amp; Reports (:8086)&lt;br&gt;обращения · решения · KPI-отчётность" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="665" y="280" width="270" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_data" value="Data Core (SQL Server 2022)&lt;br&gt;identity · catalog · bookings · payments · support&lt;br&gt;+ integration (outbox, inbox, sync_state, sync_log, api_clients)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="65" y="400" width="870" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_adapter" value="Integration Adapter — граница внешнего модуля&lt;br&gt;API-клиент OpenAPI · приём и проверка вебхуков (HMAC) · outbox / inbox&lt;br&gt;идемпотентность · ретраи · журнал обмена (integration.sync_log)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="365" y="515" width="570" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_m1" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2;fontSize=13;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;dashed=1;dashPattern=7 5;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="110" width="480" height="600" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_title" value="M1. ПЛАТЁЖНЫЙ МОДУЛЬ (внешний производитель — PSP / банк)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontColor=#C2410C;fontStyle=1;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1105" y="118" width="450" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_intent" value="Payment Intent API (OpenAPI v1)&lt;br&gt;POST /v1/payment-intents — создать платёжное намерение&lt;br&gt;GET /v1/payment-intents/{provider_ref} — статус&lt;br&gt;POST /v1/payment-intents/{ref}/cancel" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1115" y="160" width="430" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_refund" value="Refund API (OpenAPI v1)&lt;br&gt;POST /v1/refunds — полный / частичный возврат&lt;br&gt;GET /v1/refunds/{refund_id} — статус возврата" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1115" y="270" width="430" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_webhook" value="Webhook Dispatcher (события)&lt;br&gt;payment.succeeded · payment.failed · payment.refunded&lt;br&gt;подпись HMAC-SHA256 (X-Provider-Signature), event_id, retry ×3&lt;br&gt;доставка на POST /api/webhooks/payments" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFEDD5;strokeColor=#EA580C;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1115" y="370" width="430" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_store" value="Хранилище внешнего модуля&lt;br&gt;payment_intents · refunds · payment_events · outbox&lt;br&gt;(в учебном mock-provider — in-memory; в production — БД провайдера)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;strokeWidth=1.2;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;dashed=1;dashPattern=7 5;" vertex="1" parent="1">
+          <mxGeometry x="1115" y="495" width="430" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_contract" value="Организационные условия поставки модуля&lt;br&gt;• контракт OpenAPI + AsyncAPI (события) и версионирование /v1&lt;br&gt;• sandbox, тестовые ключи, conformance-тесты&lt;br&gt;• SLA доступности, разбор инцидентов, реестр модулей" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9A3412;strokeWidth=1.2;fontSize=10;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1115" y="590" width="430" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="legend1" value="Сплошная стрелка — синхронный вызов по контракту OpenAPI; штриховая — асинхронное событие/вебхук либо обмен через integration-слой. Версия контракта: v1." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=11;fontColor=#475569;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="730" width="1560" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="legend2" value="Модуль M1 производится внешней организацией (платёжный провайдер); ядро StayFlow поставляет данные через I1 и принимает результат через I2/I3, не раскрывая внутренние схемы БД." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=11;fontColor=#475569;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="758" width="1560" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6D28D9;strokeWidth=1.6;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="mod_payments" target="mod_data">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6D28D9;strokeWidth=1.8;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.672;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="mod_data" target="mod_adapter">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" value="I1: REST/OpenAPI v1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2410C;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=9.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="mod_adapter" target="ext_m1">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" value="I2: webhook · I3: sync" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2410C;strokeWidth=2;dashed=1;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=9.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.85;exitDx=0;exitDy=0;entryX=1;entryY=0.85;entryDx=0;entryDy=0;" edge="1" parent="1" source="ext_m1" target="mod_adapter">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+<diagram id="page-232b9e8b16c6" name="Экосистема StayFlow и взаимодействие с производителями модулей">
+    <mxGraphModel dx="1620" dy="960" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1620" pageHeight="960" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Экосистема StayFlow: категории участников и интерфейсы производителей внешних модулей" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontColor=#0F172A;fontStyle=1;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="12" width="1560" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Производитель основного продукта, производители внешних модулей (сообщество профессионалов / малых предпринимателей), куратор экосистемы, пользователи и инфраструктурные организации." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontColor=#475569;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="48" width="1560" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="titleline" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#CBD5E1;strokeColor=none;strokeWidth=1.5;fontSize=13;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="78" width="1560" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="eco_core" value="ПРОИЗВОДИТЕЛЬ ОСНОВНОГО ПРОДУКТА — StayFlow&lt;br&gt;Ядро: Gateway+SPA, Identity, Catalog, Booking,&lt;br&gt;Payments Core, Support, Data Core, Integration Adapter&lt;br&gt;Отвечает за платформу, контракты интерфейсов и качество продукта" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;strokeWidth=2;fontSize=11;fontColor=#0F172A;align=center;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="560" y="250" width="500" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="eco_vendors" value="ПРОИЗВОДИТЕЛИ ВНЕШНИХ МОДУЛЕЙ&lt;br&gt;(сообщество профессионалов и малых предпринимателей)&lt;br&gt;&lt;br&gt;• платёжный провайдер / банк — M1 «Платёжный модуль»&lt;br&gt;• независимые разработчики дополнений:&lt;br&gt;  Channel Manager, отзывы, динамическое ценообразование&lt;br&gt;• интеграторы отраслевых решений для отелей" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFEDD5;strokeColor=#EA580C;strokeWidth=2;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="440" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="eco_curator" value="КУРАТОР ЭКОСИСТЕМЫ — архитектурный комитет StayFlow&lt;br&gt;(платформенная команда)&lt;br&gt;&lt;br&gt;• ведёт OpenAPI / AsyncAPI-контракты и версии&lt;br&gt;• реестр модулей, сертификация и conformance-тесты&lt;br&gt;• sandbox, тестовые ключи, документация&lt;br&gt;• правила работы с данными и SLA" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0E7FF;strokeColor=#4F46E5;strokeWidth=2;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="110" width="460" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="eco_users" value="ПОЛЬЗОВАТЕЛИ И ОПЕРАЦИОННЫЕ РОЛИ&lt;br&gt;&lt;br&gt;• гости — поиск, бронирование, оплата, обращения&lt;br&gt;• представители отелей — номера, тарифы, черновики&lt;br&gt;• сотрудники StayFlow: модератор, оператор бронирований,&lt;br&gt;  специалист поддержки, руководитель (KPI/отчётность)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="40" y="660" width="440" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="eco_infra" value="ИНФРАСТРУКТУРНЫЕ ОРГАНИЗАЦИИ&lt;br&gt;&lt;br&gt;• облако / хостинг, Docker-платформа&lt;br&gt;• SQL Server / СУБД, резервное копирование&lt;br&gt;• мониторинг, логирование, алертинг&lt;br&gt;• платёжная инфраструктура и каналы связи" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="660" width="460" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="eco_contracts" value="ИНТЕРФЕЙСЫ ВЗАИМОДЕЙСТВИЯ ПРОИЗВОДИТЕЛЕЙ МОДУЛЕЙ С ЯДРОМ&lt;br&gt;&lt;br&gt;• I1. OpenAPI (REST/JSON) — синхронные операции модуля&lt;br&gt;• I2. События/вебхуки: AsyncAPI, HMAC-подпись, event_id, retry&lt;br&gt;• I3. Integration-слой: outbox / inbox, JSON, идемпотентность&lt;br&gt;• Регистрация модуля: реестр, версия, sandbox, сертификация&lt;br&gt;• Аутентификация: API-key / OAuth2 client credentials, scopes&lt;br&gt;• SLA, мониторинг, журнал обмена, порядок инцидентов" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=2;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=middle;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="560" y="450" width="500" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="legend1" value="Ключевая граница аутсорсинга (задание 2): модуль M1 производится внешней организацией и подключается к ядру через стандартизированные интерфейсы I1–I3." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=11;fontColor=#475569;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="855" width="1560" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="legend2" value="Куратор экосистемы не производит модуль, а поддерживает правила и инфраструктуру взаимодействия (контракты, реестр, sandbox, сертификация)." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=11;fontColor=#475569;fontStyle=0;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="30" y="883" width="1560" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="поставляет модуль M1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2410C;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=9.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="1" source="eco_vendors" target="eco_core">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" value="контракты,
+реестр, SLA" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4F46E5;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=9.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.7;exitDx=0;exitDy=0;entryX=1;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="1" source="eco_curator" target="eco_core">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7C3AED;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="eco_core" target="eco_contracts">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" value="сервисы SPA / API" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=9.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="eco_core" target="eco_users">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="362" />
+              <mxPoint x="520" y="708" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="размещение, БД, мониторинг" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D97706;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;fontSize=9.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.3;exitDx=0;exitDy=0;entryX=1;entryY=0.85;entryDx=0;entryDy=0;" edge="1" parent="1" source="eco_infra" target="eco_core">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1070" y="708" />
+              <mxPoint x="1070" y="378" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

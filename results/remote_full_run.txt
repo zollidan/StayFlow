@@ -1,0 +1,301 @@
+﻿=== remote_01_schema.txt ===
+Executed batches: 13
+=== remote_02_seed.txt ===
+--- result (8 rows) ---
+table_name                      rows_count
+----------                      ----------
+[identity].users                         7
+catalog.cities                         112
+catalog.hotels                         115
+catalog.rooms                          344
+bookings.bookings                        2
+payments.payments                        3
+payments.payment_webhook_events          0
+support.support_tickets                  1
+Executed batches: 12
+=== remote_04_integration.txt ===
+--- result (60 rows) ---
+schema_name name                               type_desc             
+----------- ----                               ---------             
+ext_payment CK_ext_payment_intents_amount      CHECK_CONSTRAINT      
+ext_payment CK_ext_payment_intents_currency    CHECK_CONSTRAINT      
+ext_payment CK_ext_payment_intents_status      CHECK_CONSTRAINT      
+ext_payment CK_ext_payment_outbox_json         CHECK_CONSTRAINT      
+ext_payment CK_ext_payment_outbox_status       CHECK_CONSTRAINT      
+ext_payment CK_ext_payment_refunds_amount      CHECK_CONSTRAINT      
+ext_payment CK_ext_payment_refunds_status      CHECK_CONSTRAINT      
+ext_payment DF_ext_payment_intents_created     DEFAULT_CONSTRAINT    
+ext_payment DF_ext_payment_intents_status      DEFAULT_CONSTRAINT    
+ext_payment DF_ext_payment_intents_updated     DEFAULT_CONSTRAINT    
+ext_payment DF_ext_payment_outbox_attempts     DEFAULT_CONSTRAINT    
+ext_payment DF_ext_payment_outbox_created      DEFAULT_CONSTRAINT    
+ext_payment DF_ext_payment_outbox_next         DEFAULT_CONSTRAINT    
+ext_payment DF_ext_payment_outbox_status       DEFAULT_CONSTRAINT    
+ext_payment DF_ext_payment_refunds_created     DEFAULT_CONSTRAINT    
+ext_payment DF_ext_payment_refunds_status      DEFAULT_CONSTRAINT    
+ext_payment PK_ext_payment_intents             PRIMARY_KEY_CONSTRAINT
+ext_payment PK_ext_payment_outbox              PRIMARY_KEY_CONSTRAINT
+ext_payment PK_ext_payment_refunds             PRIMARY_KEY_CONSTRAINT
+ext_payment UQ_ext_payment_intents_key         UNIQUE_CONSTRAINT     
+ext_payment UQ_ext_payment_outbox_event        UNIQUE_CONSTRAINT     
+ext_payment outbox                             USER_TABLE            
+ext_payment payment_intents                    USER_TABLE            
+ext_payment refunds                            USER_TABLE            
+integration CK_integration_inbox_json          CHECK_CONSTRAINT      
+integration CK_integration_inbox_status        CHECK_CONSTRAINT      
+integration CK_integration_outbox_json         CHECK_CONSTRAINT      
+integration CK_integration_outbox_status       CHECK_CONSTRAINT      
+integration CK_integration_sync_log_dir        CHECK_CONSTRAINT      
+integration CK_integration_sync_log_status     CHECK_CONSTRAINT      
+integration DF_integration_api_clients_active  DEFAULT_CONSTRAINT    
+integration DF_integration_api_clients_created DEFAULT_CONSTRAINT    
+integration DF_integration_inbox_received      DEFAULT_CONSTRAINT    
+integration DF_integration_inbox_status        DEFAULT_CONSTRAINT    
+integration DF_integration_outbox_attempts     DEFAULT_CONSTRAINT    
+integration DF_integration_outbox_created      DEFAULT_CONSTRAINT    
+integration DF_integration_outbox_next         DEFAULT_CONSTRAINT    
+integration DF_integration_outbox_status       DEFAULT_CONSTRAINT    
+integration DF_integration_outbox_topic        DEFAULT_CONSTRAINT    
+integration DF_integration_sync_log_rows       DEFAULT_CONSTRAINT    
+integration DF_integration_sync_log_started    DEFAULT_CONSTRAINT    
+integration DF_integration_sync_log_status     DEFAULT_CONSTRAINT    
+integration DF_integration_sync_state_updated  DEFAULT_CONSTRAINT    
+integration PK_integration_api_clients         PRIMARY_KEY_CONSTRAINT
+integration PK_integration_inbox               PRIMARY_KEY_CONSTRAINT
+integration PK_integration_outbox              PRIMARY_KEY_CONSTRAINT
+integration PK_integration_sync_log            PRIMARY_KEY_CONSTRAINT
+integration PK_integration_sync_state          PRIMARY_KEY_CONSTRAINT
+integration usp_ReceivePaymentEvents           SQL_STORED_PROCEDURE  
+integration usp_SyncAll                        SQL_STORED_PROCEDURE  
+integration usp_SyncPaymentOutbox              SQL_STORED_PROCEDURE  
+integration UQ_integration_api_clients         UNIQUE_CONSTRAINT     
+integration UQ_integration_inbox_message       UNIQUE_CONSTRAINT     
+integration api_clients                        USER_TABLE            
+integration inbox                              USER_TABLE            
+integration outbox                             USER_TABLE            
+integration sync_log                           USER_TABLE            
+integration sync_state                         USER_TABLE            
+integration v_api_outbound_events              VIEW                  
+integration v_payment_intent_export            VIEW
+Executed batches: 21
+=== remote_06_sync_demo.txt ===
+--- result (1 rows) ---
+step                                                                                
+----                                                                                
+=== 0. Созданы демо-бронь и платёж; триггер записал событие в integration.outbox ===
+--- result (1 rows) ---
+booking_id payment_id provider_ref         amount
+---------- ---------- ------------         ------
+         3          4 sync-demo-50795061 12900,00
+--- result (1 rows) ---
+outbox_id aggregate_type aggregate_id event_type      status  attempts payload                                                                                                                                                     
+--------- -------------- ------------ ----------      ------  -------- -------                                                                                                                                                     
+        1 payment                   4 payment.created pending        0 {"payment_id":4,"booking_id":3,"provider_ref":"sync-demo-50795061","amount":12900.00,"currency":"RUB","status":"pending","updated_at":"2026-12-25T14:59:38"}
+--- result (1 rows) ---
+outbox_sent inbox_processed errors
+----------- --------------- ------
+          1               0      0
+--- result (1 rows) ---
+step                                                                   
+----                                                                   
+=== 1. Синхронизация #1: outbox → API → ext_payment.payment_intents ===
+--- result (1 rows) ---
+intent_id idempotency_key booking_id   amount currency status  provider_ref       created_at          updated_at         
+--------- --------------- ----------   ------ -------- ------  ------------       ----------          ----------         
+        1 payment:4                3 12900,00 RUB      pending sync-demo-50795061 25.12.2026 14:59:38 25.12.2026 14:59:38
+--- result (1 rows) ---
+room_id room_number status   
+------- ----------- ------   
+     99 101         published
+--- result (1 rows) ---
+outbox_id event_type      status attempts processed_at        last_error
+--------- ----------      ------ -------- ------------        ----------
+        1 payment.created sent          1 25.12.2026 14:59:38
+--- result (1 rows) ---
+step                                                                     
+----                                                                     
+=== 2. Внешний модуль: событие payment.succeeded в ext_payment.outbox ===
+--- result (1 rows) ---
+outbox_id event_id               provider_ref       event_type        status  payload                                                                                                                                                 
+--------- --------               ------------       ----------        ------  -------                                                                                                                                                 
+        1 evt-sync-demo-50795061 sync-demo-50795061 payment.succeeded pending {"event_id":"evt-sync-demo-50795061","provider_ref":"sync-demo-50795061","status":"succeeded","amount":12900.00,"currency":"RUB","occurred_at":"2026-...
+--- result (1 rows) ---
+outbox_sent inbox_processed errors
+----------- --------------- ------
+          0               1      0
+--- result (1 rows) ---
+step                                                                 
+----                                                                 
+=== 3. Синхронизация #2: событие внешнего модуля обработано ядром ===
+--- result (1 rows) ---
+message_id             event_type        status    received_at         processed_at        error_text
+----------             ----------        ------    -----------         ------------        ----------
+evt-sync-demo-50795061 payment.succeeded processed 25.12.2026 14:59:38 25.12.2026 14:59:38
+--- result (1 rows) ---
+payment_id booking_id provider_ref       payment_status exception_code booking_status confirmed_payment_id hold_until         
+---------- ---------- ------------       -------------- -------------- -------------- -------------------- ----------         
+         4          3 sync-demo-50795061 succeeded                     confirmed                         4 25.12.2026 15:14:38
+--- result (2 rows) ---
+outbox_id event_type        status  attempts
+--------- ----------        ------  --------
+        1 payment.created   sent           1
+        2 payment.succeeded pending        0
+--- result (1 rows) ---
+outbox_id event_id               status attempts sent_at            
+--------- --------               ------ -------- -------            
+        1 evt-sync-demo-50795061 sent          1 25.12.2026 14:59:38
+--- result (1 rows) ---
+outbox_sent inbox_processed errors
+----------- --------------- ------
+          1               0      0
+--- result (1 rows) ---
+step                                                                     
+----                                                                     
+=== 4. Синхронизация #3: статус succeeded доставлен во внешний модуль ===
+--- result (1 rows) ---
+payment_id payment_status booking_status confirmed_payment_id
+---------- -------------- -------------- --------------------
+         4 succeeded      confirmed                         4
+--- result (1 rows) ---
+intent_id idempotency_key booking_id   amount currency status    provider_ref       updated_at         
+--------- --------------- ----------   ------ -------- ------    ------------       ----------         
+        1 payment:4                3 12900,00 RUB      succeeded sync-demo-50795061 25.12.2026 14:59:38
+--- result (2 rows) ---
+outbox_id event_type        status attempts processed_at       
+--------- ----------        ------ -------- ------------       
+        1 payment.created   sent          1 25.12.2026 14:59:38
+        2 payment.succeeded sent          1 25.12.2026 14:59:38
+--- result (1 rows) ---
+outbox_sent inbox_processed errors
+----------- --------------- ------
+          0               0      0
+--- result (1 rows) ---
+step                                                                             
+----                                                                             
+=== 5. Повторная доставка event_id: повторной обработки нет (идемпотентность) ===
+--- result (1 rows) ---
+redelivered_event_id   inbox_rows_for_event ext_outbox_status payment_status
+--------------------   -------------------- ----------------- --------------
+evt-sync-demo-50795061                    1 sent              succeeded
+--- result (1 rows) ---
+step                                                   
+----                                                   
+=== 6. Журнал синхронизации (последние 10 запусков) ===
+--- result (8 rows) ---
+log_id sync_name                   direction started_at          finished_at         rows_processed status  error_text
+------ ---------                   --------- ----------          -----------         -------------- ------  ----------
+     8 ext_payment_events_to_inbox inbound   25.12.2026 14:59:38 25.12.2026 14:59:38              0 success           
+     7 outbox_to_ext_payment       outbound  25.12.2026 14:59:38 25.12.2026 14:59:38              0 success           
+     6 ext_payment_events_to_inbox inbound   25.12.2026 14:59:38 25.12.2026 14:59:38              0 success           
+     5 outbox_to_ext_payment       outbound  25.12.2026 14:59:38 25.12.2026 14:59:38              1 success           
+     4 ext_payment_events_to_inbox inbound   25.12.2026 14:59:38 25.12.2026 14:59:38              1 success           
+     3 outbox_to_ext_payment       outbound  25.12.2026 14:59:38 25.12.2026 14:59:38              0 success           
+     2 ext_payment_events_to_inbox inbound   25.12.2026 14:59:38 25.12.2026 14:59:38              0 success           
+     1 outbox_to_ext_payment       outbound  25.12.2026 14:59:38 25.12.2026 14:59:38              1 success
+--- result (1 rows) ---
+step                              
+----                              
+=== 7. Состояние синхронизации ===
+--- result (2 rows) ---
+sync_name                   last_sync_at        last_value  updated_at         
+---------                   ------------        ----------  ----------         
+ext_payment_events_to_inbox 25.12.2026 14:59:38 processed:0 25.12.2026 14:59:38
+outbox_to_ext_payment       25.12.2026 14:59:38 sent:0      25.12.2026 14:59:38
+--- result (1 rows) ---
+step                                              
+----                                              
+=== 8. Итоговые объекты обмена по демо-платежу ===
+--- result (1 rows) ---
+demo_suffix booking_id payment_id provider_ref       event_id              
+----------- ---------- ---------- ------------       --------              
+50795061             3          4 sync-demo-50795061 evt-sync-demo-50795061
+Executed batches: 3
+=== remote_03_queries.txt ===
+--- result (3 rows) ---
+hotel_id hotel_name     city   room_id room_number capacity nightly_rate nights total_amount
+-------- ----------     ----   ------- ----------- -------- ------------ ------ ------------
+      34 Отель «Казань» Казань      99 101                2      6450,00      3     19350,00
+      34 Отель «Казань» Казань     100 102                2      7350,00      3     22050,00
+      34 Отель «Казань» Казань     101 201                3      8550,00      3     25650,00
+--- result (4 rows) ---
+hotel_id hotel_name  city   room_id room_number capacity nightly_rate status    rejection_reason updated_at         
+-------- ----------  ----   ------- ----------- -------- ------------ ------    ---------------- ----------         
+       1 Отель Север Москва       1 101                2      6500,00 published                  25.12.2026 14:59:23
+       1 Отель Север Москва       2 102                2      7200,00 published                  25.12.2026 14:59:23
+       1 Отель Север Москва       3 103                3      8500,00 pending                    25.12.2026 14:59:23
+       1 Отель Север Москва       4 D01                2      5000,00 draft                      25.12.2026 14:59:23
+--- result (1 rows) ---
+room_id hotel_name  city   room_number capacity nightly_rate status  updated_at         
+------- ----------  ----   ----------- -------- ------------ ------  ----------         
+      3 Отель Север Москва 103                3      8500,00 pending 25.12.2026 14:59:23
+--- result (3 rows) ---
+hotel_id hotel_name     total_bookings confirmed_bookings cancelled_bookings pending_bookings confirmed_amount
+-------- ----------     -------------- ------------------ ------------------ ---------------- ----------------
+       1 Отель Север                 1                  1                  0                0         19500,00
+      34 Отель «Казань»              1                  1                  0                0         12900,00
+       2 Отель Парк                  1                  0                  0                1             0,00
+--- result (1 rows) ---
+payment_id booking_id hotel_name room_number booking_status  provider_ref      amount currency payment_status failure_code     
+---------- ---------- ---------- ----------- --------------  ------------      ------ -------- -------------- ------------     
+         3          2 Отель Парк 201         pending_payment demo-failed-003 11200,00 RUB      failed         provider_declined
+--- result (1 rows) ---
+ticket_id booking_id guest_login assigned_support_login subject                 status created_at          updated_at         
+--------- ---------- ----------- ---------------------- -------                 ------ ----------          ----------         
+        1          1 guest1      support                Уточнить условия заезда open   25.12.2026 14:59:26 25.12.2026 14:59:26
+--- result (1 rows) ---
+booking_id guest_user_id room_id hotel_id hotel_name     room_number check_in           check_out          guest_count nightly_rate
+---------- ------------- ------- -------- ----------     ----------- --------           ---------          ----------- ------------
+         4             1      99       34 Отель «Казань» 101         03.02.2027 0:00:00 05.02.2027 0:00:00           2      6450,00
+--- result (1 rows) ---
+room_id hotel_id hotel_name  room_number capacity nightly_rate status created_at         
+------- -------- ----------  ----------- -------- ------------ ------ ----------         
+    345        1 Отель Север D8F8346            2      6100,00 draft  25.12.2026 14:59:44
+--- result (1 rows) ---
+payment_id booking_id provider_ref            amount currency status  booking_status  hold_until         
+---------- ---------- ------------            ------ -------- ------  --------------  ----------         
+         5          5 demo-pay-3CA8F550680B 12900,00 RUB      pending pending_payment 25.12.2026 15:14:45
+--- result (1 rows) ---
+ticket_id booking_id guest_login assigned_login subject               status created_at         
+--------- ---------- ----------- -------------- -------               ------ ----------         
+        2          1 guest1      support        Уточнить время заезда open   25.12.2026 14:59:45
+--- result (1 rows) ---
+room_id room_number old_nightly_rate new_nightly_rate status updated_at         
+------- ----------- ---------------- ---------------- ------ ----------         
+      4 D01                  5000,00          7000,00 draft  25.12.2026 14:59:45
+--- result (1 rows) ---
+room_id room_number old_status new_status updated_at         
+------- ----------- ---------- ---------- ----------         
+      4 D01         draft      pending    25.12.2026 14:59:46
+--- result (1 rows) ---
+room_id room_number old_status new_status updated_at         
+------- ----------- ---------- ---------- ----------         
+      3 103         pending    published  25.12.2026 14:59:46
+--- result (1 rows) ---
+ticket_id old_status new_status  assigned_user_id resolution_note                                 updated_at         
+--------- ---------- ----------  ---------------- ---------------                                 ----------         
+        1 open       in_progress                6 Обращение взято в работу специалистом поддержки 25.12.2026 14:59:46
+--- result (1 rows) ---
+payment_id status exception_code exception_resolved_at resolved_by_user_id resolution_note                                                                
+---------- ------ -------------- --------------------- ------------------- ---------------                                                                
+         3 failed payment_failed 25.12.2026 14:59:47                     5 Исключение закрыто оператором: гость уведомлён, предложена новая попытка оплаты
+--- result (1 rows) ---
+booking_id old_status new_status cancelled_at        cancellation_reason                           
+---------- ---------- ---------- ------------        -------------------                           
+         1 confirmed  cancelled  25.12.2026 14:59:48 Отмена по запросу гостя (обработка поддержкой)
+--- result (1 rows) ---
+booking_id old_status      new_status confirmed_payment_id
+---------- ----------      ---------- --------------------
+         2 pending_payment confirmed                     2
+--- result (1 rows) ---
+room_id hotel_id room_number status
+------- -------- ----------- ------
+      4        1 D01         draft
+--- result (1 rows) ---
+info                                                 draft_left
+----                                                 ----------
+Осталось черновиков после DELETE (внутри транзакции)          0
+--- result (1 rows) ---
+event_id                        provider_ref   received_at        
+--------                        ------------   -----------        
+evt-retention-demo-D76C75B00719 demo-retention 27.08.2026 14:59:51
+Executed batches: 21

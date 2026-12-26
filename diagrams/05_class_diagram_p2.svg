@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" font-family="Arial, Segoe UI, sans-serif">
+<rect x="0" y="0" width="1600" height="960" fill="#FFFFFF"/>
+<text x="36" y="38.8" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#0F172A">Диаграмма классов StayFlow — сервисы, интерфейсы и внешний модуль</text>
+<text x="36" y="66" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="400" fill="#475569">Сервисные классы Go-микросервисов, интерфейс внешнего платёжного модуля PaymentProvider и его HTTP-реализация PaymentProviderClient.</text>
+<rect x="30" y="78" width="1540" height="2" rx="0" fill="#CBD5E1" fill-opacity="1" stroke="none" stroke-width="1.5"/>
+<text x="800" y="84.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<rect x="30" y="120" width="360" height="183" rx="0" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
+<rect x="30" y="120" width="360" height="28" rx="0" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="210" y="139.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">CatalogService (:8082)</text>
+<text x="42" y="164.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- store : CatalogStore</text>
+<text x="42" y="179.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- dsn : string</text>
+<path d="M 30 185 H 390" stroke="#0F172A" stroke-width="1" fill="none"/>
+<text x="42" y="202.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ createDraft(ownerId, hotelId, data) : Room</text>
+<text x="42" y="217.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ updateRoom(roomId, ownerId, patch) : Room</text>
+<text x="42" y="232.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ submit(roomId, ownerId) : Room</text>
+<text x="42" y="247.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ approve(roomId, moderatorId) : Room</text>
+<text x="42" y="262.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ reject(roomId, moderatorId, reason) : Room</text>
+<text x="42" y="277.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ deleteDraft(roomId, ownerId) : void</text>
+<text x="42" y="292.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ searchPublished(criteria) : RoomOffer[]</text>
+<rect x="30" y="500" width="380" height="183" rx="0" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
+<rect x="30" y="500" width="380" height="28" rx="0" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="220" y="519.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">BookingService (:8083)</text>
+<text x="42" y="544.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- store : BookingStore</text>
+<text x="42" y="559.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- catalogClient : CatalogClient</text>
+<text x="42" y="574.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- paymentsClient : PaymentsClient</text>
+<path d="M 30 580 H 410" stroke="#0F172A" stroke-width="1" fill="none"/>
+<text x="42" y="597.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ searchAvailable(criteria) : RoomOffer[]</text>
+<text x="42" y="612.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ createBooking(guestId, roomId, dates, guests) : Booking</text>
+<text x="42" y="627.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ confirmBooking(bookingId, paymentId) : Booking</text>
+<text x="42" y="642.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ cancelBooking(bookingId, actor, reason) : Booking</text>
+<text x="42" y="657.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ expireHolds(now) : int</text>
+<text x="42" y="672.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ buildReport(days) : Report</text>
+<rect x="690" y="120" width="400" height="183" rx="0" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
+<rect x="690" y="120" width="400" height="28" rx="0" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="890" y="139.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">PaymentService (:8084)</text>
+<text x="702" y="164.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- store : PaymentStore</text>
+<text x="702" y="179.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- provider : PaymentProvider</text>
+<text x="702" y="194.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- bookingClient : BookingClient</text>
+<text x="702" y="209.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- webhookSecret : string</text>
+<path d="M 690 215 H 1090" stroke="#0F172A" stroke-width="1" fill="none"/>
+<text x="702" y="232.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ createPayment(bookingId, guestId) : Payment</text>
+<text x="702" y="247.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ simulate(providerRef, outcome) : Payment</text>
+<text x="702" y="262.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ handleWebhook(rawBody, signature) : WebhookResult</text>
+<text x="702" y="277.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ resolveException(id, action, note, userId) : Payment</text>
+<text x="702" y="292.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- classifyException(event, payment) : string</text>
+<rect x="680" y="520" width="410" height="123" rx="0" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
+<rect x="680" y="520" width="410" height="28" rx="0" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="885" y="539.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">SupportService (:8086)</text>
+<text x="692" y="564.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- store : SupportStore</text>
+<text x="692" y="579.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- bookingsClient : BookingClient</text>
+<path d="M 680 585 H 1090" stroke="#0F172A" stroke-width="1" fill="none"/>
+<text x="692" y="602.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ createTicket(guestId, bookingId, subject, message) : SupportTicket</text>
+<text x="692" y="617.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ updateStatus(id, supportId, status, note) : SupportTicket</text>
+<text x="692" y="632.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ listByGuest(guestId) : SupportTicket[]</text>
+<rect x="1120" y="120" width="460" height="138" rx="0" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5"/>
+<rect x="1120" y="120" width="460" height="28" rx="0" fill="#C2410C" stroke="#EA580C" stroke-width="1.5"/>
+<text x="1350" y="139.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">«interface» PaymentProvider</text>
+<text x="1132" y="164.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">// внешний платёжный модуль (mock-provider)</text>
+<text x="1132" y="179.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">// контракт: REST/JSON + webhook</text>
+<path d="M 1120 185 H 1580" stroke="#EA580C" stroke-width="1" fill="none"/>
+<text x="1132" y="202.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ createIntent(req) : PaymentIntentResponse</text>
+<text x="1132" y="217.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ getStatus(ref) : ProviderStatus</text>
+<text x="1132" y="232.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ refund(ref, amount) : RefundResponse</text>
+<text x="1132" y="247.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ verifyWebhook(sig, body) : bool</text>
+<rect x="1120" y="520" width="460" height="168" rx="0" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+<rect x="1120" y="520" width="460" height="28" rx="0" fill="#9A3412" stroke="#EA580C" stroke-width="1.5"/>
+<text x="1350" y="539.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">PaymentProviderClient</text>
+<text x="1132" y="564.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- baseUrl : string</text>
+<text x="1132" y="579.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- webhookSecret : string</text>
+<text x="1132" y="594.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- httpClient : HttpClient</text>
+<path d="M 1120 600 H 1580" stroke="#EA580C" stroke-width="1" fill="none"/>
+<text x="1132" y="617.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ createIntent(req) : PaymentIntentResponse</text>
+<text x="1132" y="632.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ getStatus(ref) : ProviderStatus</text>
+<text x="1132" y="647.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ refund(ref, amount) : RefundResponse</text>
+<text x="1132" y="662.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">+ verifyWebhook(sig, body) : bool</text>
+<text x="1132" y="677.8" text-anchor="start" font-family="Consolas, monospace" font-size="11" font-weight="400" fill="#0F172A">- sign(body : bytes) : string</text>
+<text x="36" y="866.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#475569">CatalogService, BookingService, PaymentService, SupportService — границы микросервисов; вызывают друг друга по HTTP (внутренние маршруты /internal/*).</text>
+<text x="36" y="894.7" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="10.8" font-weight="400" fill="#475569">PaymentProvider — интерфейс внешнего модуля (задание 2); PaymentProviderClient инкапсулирует HTTP-контракт и проверку HMAC-подписи вебхуков.</text>
+<polyline points="885,643 885,735 220,735 220,683" fill="none" stroke="#334155" stroke-width="1.6" stroke-dasharray="6 4"/>
+<polygon points="220,683 224.5,692 215.5,692" fill="#334155"/>
+<rect x="476.1" y="715.8" width="167.8" height="16.5" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="560" y="728.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#0F172A">POST /cancel (внутренний API)</text>
+<polyline points="30,527.4 15,540 15,275 30,275.5" fill="none" stroke="#334155" stroke-width="1.6" stroke-dasharray="6 4"/>
+<polygon points="30,275.5 20.8,279.7 21.2,270.7" fill="#334155"/>
+<rect x="100.9" y="461.8" width="118.2" height="16.5" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="160" y="474.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#0F172A">поиск номеров (HTTP)</text>
+<polyline points="690,266.4 660,266 660,420 277,420 277,500" fill="none" stroke="#334155" stroke-width="1.6" stroke-dasharray="6 4"/>
+<polygon points="277,500 272.5,491 281.5,491" fill="#334155"/>
+<rect x="332" y="399.8" width="256" height="16.5" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="460" y="412.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#0F172A">подтверждение / отмена брони (внутренний API)</text>
+<polyline points="1090,211.5 1120,189" fill="none" stroke="#C2410C" stroke-width="1.6"/>
+<polygon points="1120,189 1115.5,198 1110.1,190.8" fill="#C2410C"/>
+<rect x="1059.2" y="96" width="91.5" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1105" y="108.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="9" font-weight="400" fill="#0F172A">использует (DIP)</text>
+<polyline points="1350,520 1350,258" fill="none" stroke="#C2410C" stroke-width="1.8" stroke-dasharray="6 4"/>
+<polygon points="1350,258 1354.5,267 1345.5,267" fill="#C2410C"/>
+<rect x="1279.3" y="386.5" width="141.4" height="17" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1350" y="399.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="10" font-weight="400" fill="#0F172A">реализует (HTTP + HMAC)</text>
+</svg>

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1654" height="1000" viewBox="0 0 1654 1000" font-family="Arial, Segoe UI, sans-serif">
+<rect x="0" y="0" width="1654" height="1000" fill="#FFFFFF"/>
+<text x="36" y="36.9" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#0F172A">A3. Оплата и подтверждение — декомпозиция 2-го уровня</text>
+<text x="36" y="61" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="400" fill="#475569">Блоки A31–A35: создание попытки оплаты, инициирование платежа у провайдера, обработка подписанного вебхука, подтверждение брони и платежа, фиксация и обработка исключений.</text>
+<rect x="30" y="68" width="1594" height="2" rx="0" fill="#CBD5E1" fill-opacity="1" stroke="none" stroke-width="1.5"/>
+<text x="827" y="74.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<rect x="170" y="200" width="240" height="100" rx="0" fill="#FFF4D6" fill-opacity="1" stroke="#9A3412" stroke-width="2"/>
+<text x="290" y="239.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">A31</text>
+<text x="290" y="255.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">Создать попытку</text>
+<text x="290" y="271.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">оплаты</text>
+<rect x="490" y="200" width="240" height="100" rx="0" fill="#FFF4D6" fill-opacity="1" stroke="#9A3412" stroke-width="2"/>
+<text x="610" y="239.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">A32</text>
+<text x="610" y="255.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">Инициировать платёж</text>
+<text x="610" y="271.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">у провайдера</text>
+<rect x="810" y="200" width="250" height="100" rx="0" fill="#FFF4D6" fill-opacity="1" stroke="#9A3412" stroke-width="2"/>
+<text x="935" y="239.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">A33</text>
+<text x="935" y="255.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">Обработать вебхук</text>
+<text x="935" y="271.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">провайдера (HMAC)</text>
+<rect x="1140" y="200" width="250" height="100" rx="0" fill="#FFF4D6" fill-opacity="1" stroke="#9A3412" stroke-width="2"/>
+<text x="1265" y="239.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">A34</text>
+<text x="1265" y="255.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">Подтвердить бронь</text>
+<text x="1265" y="271.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">и платёж</text>
+<rect x="520" y="560" width="260" height="100" rx="0" fill="#FFF4D6" fill-opacity="1" stroke="#9A3412" stroke-width="2"/>
+<text x="650" y="599.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">A35</text>
+<text x="650" y="615.5" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">Зафиксировать исключение</text>
+<text x="650" y="631.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">и оформить возврат</text>
+<text x="1540" y="247.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">Бронь confirmed,</text>
+<text x="1540" y="262.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">платёж succeeded</text>
+<text x="1540" y="586.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">Исключение в очереди</text>
+<text x="1540" y="600.6" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">оператора:</text>
+<text x="1540" y="615" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">payment_failed,</text>
+<text x="1540" y="629.4" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">refund_required,</text>
+<text x="1540" y="643.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">late_success и др.</text>
+<text x="83.5" y="234.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Бронь pending_payment</text>
+<text x="83.5" y="249.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">(активный резерв)</text>
+<text x="83.5" y="372.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Платёжные данные</text>
+<text x="83.5" y="387.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">гостя</text>
+<text x="1005" y="385.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Webhook от провайдера</text>
+<text x="1005" y="400.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">(HMAC-подпись)</text>
+<text x="290" y="107.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">Одна pending-попытка</text>
+<text x="290" y="122.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">на бронь (уникальный индекс)</text>
+<text x="610" y="107.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">Контракт провайдера (OpenAPI),</text>
+<text x="610" y="122.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">idempotency key</text>
+<text x="935" y="107.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">Проверка HMAC, event_id,</text>
+<text x="935" y="122.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">суммы и валюты</text>
+<text x="1265" y="107.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">Активный резерв;</text>
+<text x="1265" y="122.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">сверка суммы и валюты</text>
+<text x="620" y="451.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">Регламент возвратов</text>
+<text x="620" y="466.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#7C2D12">и обработки исключений</text>
+<text x="290" y="860.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">Payments Service</text>
+<text x="290" y="875.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">POST /api/payments</text>
+<text x="615" y="860.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">Payments Service → mock-provider</text>
+<text x="615" y="875.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">(внешний, :8085)</text>
+<text x="910" y="860.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">Payments Service</text>
+<text x="910" y="875.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">POST /webhooks/payments</text>
+<text x="1265" y="860.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">Booking Service, Payments Service</text>
+<text x="1265" y="875.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">подтверждение брони и платежа</text>
+<text x="650" y="740.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">Интерфейс оператора, Payments Service</text>
+<text x="650" y="755.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">/api/operator/exceptions</text>
+<polyline points="410,250 490,250" fill="none" stroke="#334155" stroke-width="2"/>
+<polygon points="490,250 481,254.5 481,245.5" fill="#334155"/>
+<rect x="398.2" y="152" width="103.7" height="32" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="450" y="165.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="400" fill="#0F172A">payment intent,</text>
+<text x="450" y="179.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="400" fill="#0F172A">idempotency key</text>
+<polyline points="730,250 810,250" fill="none" stroke="#334155" stroke-width="2"/>
+<polygon points="810,250 801,254.5 801,245.5" fill="#334155"/>
+<rect x="708.6" y="152" width="122.8" height="32" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="770" y="165.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="400" fill="#0F172A">событие провайдера</text>
+<text x="770" y="179.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="400" fill="#0F172A">(webhook)</text>
+<polyline points="1060,250 1140,250" fill="none" stroke="#334155" stroke-width="2"/>
+<polygon points="1140,250 1131,254.5 1131,245.5" fill="#334155"/>
+<rect x="1022.6" y="152" width="154.7" height="32" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1100" y="165.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="400" fill="#0F172A">сумма и валюта совпали,</text>
+<text x="1100" y="179.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="400" fill="#0F172A">резерв активен</text>
+<polyline points="860,300 860,505 741,505 741,560" fill="none" stroke="#B91C1C" stroke-width="1.8" stroke-dasharray="6 4"/>
+<polygon points="741,560 736.5,551 745.5,551" fill="#B91C1C"/>
+<rect x="769.1" y="496" width="71.8" height="32" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="805" y="509.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="400" fill="#0F172A">исключение</text>
+<text x="805" y="523.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="400" fill="#0F172A">из A33</text>
+<polyline points="1390,250 1450,250" fill="none" stroke="#047857" stroke-width="2"/>
+<polygon points="1450,250 1441,254.5 1441,245.5" fill="#047857"/>
+<polyline points="780,610 1450,610" fill="none" stroke="#047857" stroke-width="2"/>
+<polygon points="1450,610 1441,614.5 1441,605.5" fill="#047857"/>
+<polyline points="161,237 170,235" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+<polygon points="170,235 162.2,241.3 160.2,232.6" fill="#1D4ED8"/>
+<polyline points="161,375 162,375 162,280 170,280" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+<polygon points="170,280 161,284.5 161,275.5" fill="#1D4ED8"/>
+<polyline points="1005,365 1010,300" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+<polygon points="1010,300 1013.8,309.3 1004.8,308.6" fill="#1D4ED8"/>
+<polyline points="290,134 290,200" fill="none" stroke="#B45309" stroke-width="1.8"/>
+<polygon points="290,200 285.5,191 294.5,191" fill="#B45309"/>
+<polyline points="610,134 610,200" fill="none" stroke="#B45309" stroke-width="1.8"/>
+<polygon points="610,200 605.5,191 614.5,191" fill="#B45309"/>
+<polyline points="935,134 935,200" fill="none" stroke="#B45309" stroke-width="1.8"/>
+<polygon points="935,200 930.5,191 939.5,191" fill="#B45309"/>
+<polyline points="1265,134 1265,200" fill="none" stroke="#B45309" stroke-width="1.8"/>
+<polygon points="1265,200 1260.5,191 1269.5,191" fill="#B45309"/>
+<polyline points="558,478 559,560" fill="none" stroke="#B45309" stroke-width="1.8"/>
+<polygon points="559,560 554.4,551.1 563.4,550.9" fill="#B45309"/>
+<polyline points="290,840 290,300" fill="none" stroke="#374151" stroke-width="1.8"/>
+<polygon points="290,300 294.5,309 285.5,309" fill="#374151"/>
+<polyline points="615,840 610,300" fill="none" stroke="#374151" stroke-width="1.8"/>
+<polygon points="610,300 614.6,309 605.6,309" fill="#374151"/>
+<polyline points="910,840 910,300" fill="none" stroke="#374151" stroke-width="1.8"/>
+<polygon points="910,300 914.5,309 905.5,309" fill="#374151"/>
+<polyline points="1265,840 1265,300" fill="none" stroke="#374151" stroke-width="1.8"/>
+<polygon points="1265,300 1269.5,309 1260.5,309" fill="#374151"/>
+<polyline points="650,720 650,660" fill="none" stroke="#374151" stroke-width="1.8"/>
+<polygon points="650,660 654.5,669 645.5,669" fill="#374151"/>
+</svg>

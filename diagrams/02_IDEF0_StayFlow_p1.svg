@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1654" height="1000" viewBox="0 0 1654 1000" font-family="Arial, Segoe UI, sans-serif">
+<rect x="0" y="0" width="1654" height="1000" fill="#FFFFFF"/>
+<text x="36" y="36.9" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#0F172A">A-0. Контекстная диаграмма IDEF0 — StayFlow</text>
+<text x="36" y="61" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="11.5" font-weight="400" fill="#475569">Автоматизированное управление онлайн-бронированием гостиничных номеров. Входы слева, управление сверху, выходы справа, механизмы (исполнители) снизу.</text>
+<rect x="30" y="68" width="1594" height="2" rx="0" fill="#CBD5E1" fill-opacity="1" stroke="none" stroke-width="1.5"/>
+<text x="827" y="74.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#0F172A"></text>
+<rect x="600" y="400" width="440" height="180" rx="0" fill="#FFF4D6" fill-opacity="1" stroke="#9A3412" stroke-width="2"/>
+<text x="820" y="472.1" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">A0</text>
+<text x="820" y="487.7" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">Автоматизированное управление</text>
+<text x="820" y="503.3" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">онлайн-бронированием</text>
+<text x="820" y="518.9" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12.5" font-weight="400" fill="#1F2937">гостиничных номеров StayFlow</text>
+<text x="112.5" y="424.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#0F172A">Заявки гостей:</text>
+<text x="112.5" y="439.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#0F172A">поиск, бронь,</text>
+<text x="112.5" y="454.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#0F172A">обращение</text>
+<text x="112.5" y="492.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#0F172A">Данные отелей,</text>
+<text x="112.5" y="507.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#0F172A">номеров и тарифов</text>
+<text x="112.5" y="552.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#0F172A">События платёжного</text>
+<text x="112.5" y="567.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#0F172A">провайдера (вебхуки)</text>
+<text x="112.5" y="347.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#475569">ВХОДЫ (I)</text>
+<text x="1430" y="432.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#065F46">Опубликованные предложения</text>
+<text x="1430" y="447.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#065F46">(каталог номеров)</text>
+<text x="1430" y="498.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#065F46">Подтверждённые брони</text>
+<text x="1430" y="513.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#065F46">и платежи</text>
+<text x="1440" y="562.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#065F46">Решённые обращения,</text>
+<text x="1440" y="577.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#065F46">отмены и управленческая</text>
+<text x="1440" y="592.2" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#065F46">отчётность</text>
+<text x="1430" y="347.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#475569">ВЫХОДЫ (O)</text>
+<text x="130" y="113.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#475569">УПРАВЛЕНИЕ (C)</text>
+<text x="570" y="120.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#7C2D12">Правила модерации</text>
+<text x="570" y="135.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#7C2D12">предложений</text>
+<text x="795" y="120.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#7C2D12">Правила тарификации</text>
+<text x="795" y="135.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#7C2D12">и резерва 15 минут</text>
+<text x="1030" y="120.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#7C2D12">Контракт провайдера, HMAC,</text>
+<text x="1030" y="135.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#7C2D12">регламент возвратов</text>
+<text x="1260" y="120.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#7C2D12">Требования к защите</text>
+<text x="1260" y="135.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#7C2D12">персональных данных</text>
+<text x="150" y="887.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#475569">МЕХАНИЗМЫ / ИСПОЛНИТЕЛИ (M)</text>
+<text x="505" y="783.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#1E3A8A">ИС StayFlow:</text>
+<text x="505" y="798.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#1E3A8A">Go-сервисы + React SPA</text>
+<text x="820" y="783.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#1E3A8A">SQL Server</text>
+<text x="820" y="798.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#1E3A8A">(базы данных stayflow_*)</text>
+<text x="1135" y="783.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#1E3A8A">Платёжный провайдер</text>
+<text x="1135" y="798.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#1E3A8A">(mock-provider, внешний модуль)</text>
+<text x="580" y="949.8" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="11" font-weight="400" fill="#475569">Стандарт IDEF0: I — вход (слева), C — управление (сверху), O — выход (справа), M — механизм/исполнитель (снизу).</text>
+<polyline points="205,434 600,436" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+<polygon points="600,436 591,440.5 591,431.5" fill="#1D4ED8"/>
+<polyline points="205,495 600,481" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+<polygon points="600,481 591.2,485.8 590.8,476.8" fill="#1D4ED8"/>
+<polyline points="205,555 600,529.6" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+<polygon points="600,529.6 591.3,534.7 590.7,525.7" fill="#1D4ED8"/>
+<polyline points="1040,439.6 1300,435" fill="none" stroke="#047857" stroke-width="2"/>
+<polygon points="1300,435 1291.1,439.7 1290.9,430.7" fill="#047857"/>
+<polyline points="1040,490 1300,501" fill="none" stroke="#047857" stroke-width="2"/>
+<polygon points="1300,501 1290.8,505.1 1291.2,496.1" fill="#047857"/>
+<polyline points="1040,544 1300,572" fill="none" stroke="#047857" stroke-width="2"/>
+<polygon points="1300,572 1290.6,575.5 1291.5,566.6" fill="#047857"/>
+<polyline points="570,148 652.8,400" fill="none" stroke="#B45309" stroke-width="2"/>
+<polygon points="652.8,400 645.7,392.9 654.3,390" fill="#B45309"/>
+<polyline points="795,148 767.2,400" fill="none" stroke="#B45309" stroke-width="2"/>
+<polygon points="767.2,400 763.7,390.6 772.7,391.5" fill="#B45309"/>
+<polyline points="1030,148 877.2,400" fill="none" stroke="#B45309" stroke-width="2"/>
+<polygon points="877.2,400 878,390 885.7,394.6" fill="#B45309"/>
+<polyline points="1260,148 987.2,400" fill="none" stroke="#B45309" stroke-width="2"/>
+<polygon points="987.2,400 990.8,390.6 996.9,397.2" fill="#B45309"/>
+<polyline points="505,760 679.2,580" fill="none" stroke="#374151" stroke-width="2"/>
+<polygon points="679.2,580 676.2,589.6 669.7,583.3" fill="#374151"/>
+<polyline points="820,760 820,580" fill="none" stroke="#374151" stroke-width="2"/>
+<polygon points="820,580 824.5,589 815.5,589" fill="#374151"/>
+<polyline points="1135,760 960.8,580" fill="none" stroke="#374151" stroke-width="2"/>
+<polygon points="960.8,580 970.3,583.3 963.8,589.6" fill="#374151"/>
+</svg>
