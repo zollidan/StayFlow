@@ -1,0 +1,667 @@
+openapi: 3.0.3
+info:
+  title: StayFlow — гипотетический API внешнего авиапровайдера
+  version: 1.0.0
+  description: |
+    Учебный контракт для демонстрации интеграции StayFlow с внешним
+    поставщиком авиабилетов. Это только документация OpenAPI: сервис не
+    реализован, адрес зарезервирован в домене .invalid, реальные запросы
+    не выполняются. StayFlow выступает вызывающей стороной.
+
+    Сценарий взаимодействия:
+    1. StayFlow ищет предложения рейсов по маршруту, датам и пассажирам.
+    2. Гость выбирает предложение; StayFlow создаёт заказ, передавая
+       booking_id, сведения о пассажирах и Idempotency-Key.
+    3. StayFlow получает актуальное состояние заказа по order_id.
+    4. Если статус заказа и условия тарифа допускают отмену, StayFlow
+       запрашивает её и получает итоговую сумму возврата.
+servers:
+  - url: https://api.flight-provider.example.invalid/v1
+    description: Зарезервированный учебный адрес; реального сервера нет
+security:
+  - ApiKeyAuth: []
+tags:
+  - name: Offers
+    description: Поиск доступных предложений авиаперевозки
+  - name: Orders
+    description: Создание, просмотр и отмена заказа авиабилетов
+paths:
+  /offers:
+    get:
+      tags: [Offers]
+      summary: Найти предложения рейсов
+      description: |
+        Предложения ограничены по времени. Доступность и цена могут
+        измениться до создания заказа.
+      operationId: searchFlightOffers
+      parameters:
+        - name: origin
+          in: query
+          required: true
+          description: Код аэропорта отправления IATA
+          schema:
+            type: string
+            pattern: '^[A-Z]{3}$'
+            example: SVO
+        - name: destination
+          in: query
+          required: true
+          description: Код аэропорта прибытия IATA
+          schema:
+            type: string
+            pattern: '^[A-Z]{3}$'
+            example: LED
+        - name: departure_date
+          in: query
+          required: true
+          description: Дата вылета по местному времени аэропорта
+          schema:
+            type: string
+            format: date
+            example: '2027-03-10'
+        - name: return_date
+          in: query
+          required: false
+          description: Дата обратного вылета; не указывать для поездки в одну сторону
+          schema:
+            type: string
+            format: date
+            example: '2027-03-14'
+        - name: adults
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 9
+            example: 1
+        - name: children
+          in: query
+          required: false
+          description: Число детей; при создании заказа для каждого указывается дата рождения
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 8
+            default: 0
+        - name: infants
+          in: query
+          required: false
+          description: Число младенцев; не больше числа взрослых
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 9
+            default: 0
+        - name: cabin
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [economy, premium_economy, business, first]
+            default: economy
+      responses:
+        '200':
+          description: Поиск выполнен; список может быть пустым
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferSearchResponse'
+              example:
+                offers:
+                  - offer_id: off-demo-701
+                    validating_carrier: SU
+                    segments:
+                      - flight_number: SU 12
+                        origin: SVO
+                        destination: LED
+                        departure_at: '2027-03-10T09:30:00+03:00'
+                        arrival_at: '2027-03-10T11:00:00+03:00'
+                        duration_minutes: 90
+                    cabin: economy
+                    price:
+                      amount: 12500.00
+                      currency: RUB
+                    baggage:
+                      cabin_bags: 1
+                      checked_bags: 1
+                    expires_at: '2027-03-01T10:15:00Z'
+                    refundability: non_refundable
+                    changeable: true
+                searched_at: '2027-03-01T10:00:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ProviderError'
+  /orders:
+    post:
+      tags: [Orders]
+      summary: Создать заказ авиабилетов
+      description: |
+        Создаёт заказ по ранее найденному offer_id. Idempotency-Key обязателен:
+        повтор с тем же ключом и тем же телом возвращает исходный результат,
+        а повтор ключа с другим телом приводит к 409. Поставщик может отклонить
+        заказ, если предложение истекло или цена изменилась.
+      operationId: createFlightOrder
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+            example:
+              booking_id: 3
+              offer_id: off-demo-701
+              contact:
+                email: guest@example.invalid
+                phone: '+79990000000'
+              passengers:
+                - type: adult
+                  first_name: IVAN
+                  last_name: IVANOV
+                  date_of_birth: '1990-04-12'
+                  document:
+                    type: passport
+                    number: '0000000000'
+                    issuing_country: RU
+      responses:
+        '201':
+          description: Заказ создан или принят в обработку
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlightOrder'
+              example:
+                order_id: ord-demo-701
+                booking_id: 3
+                status: confirmed
+                offer_id: off-demo-701
+                price:
+                  amount: 12500.00
+                  currency: RUB
+                created_at: '2027-03-01T10:02:00Z'
+                ticketing_deadline: '2027-03-01T10:32:00Z'
+                airline_locator: ABC123
+                tickets: []
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Предложение не найдено или больше недоступно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: offer_unavailable
+                message: Предложение истекло; выполните поиск повторно
+                request_id: req-demo-42
+        '409':
+          description: Конфликт идемпотентности либо цена предложения изменилась
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: price_changed
+                message: Цена изменилась; выполните поиск повторно и выберите новое предложение
+                request_id: req-demo-43
+        '422':
+          description: Данные пассажира не прошли проверку поставщика
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ProviderError'
+  /orders/{order_id}:
+    get:
+      tags: [Orders]
+      summary: Получить состояние заказа
+      operationId: getFlightOrder
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: Текущее состояние заказа и выписки билетов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlightOrder'
+              example:
+                order_id: ord-demo-701
+                booking_id: 3
+                status: ticketed
+                offer_id: off-demo-701
+                price:
+                  amount: 12500.00
+                  currency: RUB
+                created_at: '2027-03-01T10:02:00Z'
+                ticketing_deadline: '2027-03-01T10:32:00Z'
+                airline_locator: ABC123
+                tickets:
+                  - passenger_index: 0
+                    ticket_number: '5551234567890'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ProviderError'
+  /orders/{order_id}/cancel:
+    post:
+      tags: [Orders]
+      summary: Отменить заказ
+      description: |
+        Отменяет заказ, если это разрешено его статусом и правилами тарифа.
+        Отмена уже выписанных билетов может быть недоступна или сопровождаться
+        штрафом; фактическая сумма возврата указывается в ответе.
+        Повтор запроса с тем же ключом и телом возвращает исходный результат.
+      operationId: cancelFlightOrder
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  maxLength: 300
+                  example: Гость отменил поездку
+            example:
+              reason: Гость отменил поездку
+      responses:
+        '200':
+          description: Результат отмены; при невозможности отмены возвращается 409
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlightOrder'
+              example:
+                order_id: ord-demo-701
+                booking_id: 3
+                status: cancelled
+                offer_id: off-demo-701
+                price:
+                  amount: 12500.00
+                  currency: RUB
+                refund:
+                  amount: 0.00
+                  currency: RUB
+                created_at: '2027-03-01T10:02:00Z'
+                cancelled_at: '2027-03-01T10:10:00Z'
+                tickets: []
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Заказ уже отменён, отмена запрещена правилами тарифа или ключ повторно использован с другим телом
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: cancellation_not_allowed
+                message: Для выписанного невозвратного тарифа отмена недоступна
+                request_id: req-demo-44
+        '500':
+          $ref: '#/components/responses/ProviderError'
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: |
+        Условный ключ клиента StayFlow. Только для описания контракта;
+        действующий ключ не выдаётся, вызовы не поддерживаются.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Ключ, который StayFlow создаёт отдельно для каждой операции оформления
+        или отмены. Повтор с тем же ключом, адресом и телом возвращает исходный результат.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+        example: stayflow-booking-3-flight-order-1
+    OrderId:
+      name: order_id
+      in: path
+      required: true
+      description: Идентификатор заказа у гипотетического авиапровайдера
+      schema:
+        type: string
+        maxLength: 100
+        example: ord-demo-701
+  responses:
+    BadRequest:
+      description: Параметры запроса некорректны
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: invalid_request
+            message: Код аэропорта должен содержать три заглавные латинские буквы
+            request_id: req-demo-40
+    Unauthorized:
+      description: Отсутствует или неверен условный API-ключ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: unauthorized
+            message: Условный API-ключ не принят
+            request_id: req-demo-41
+    NotFound:
+      description: Заказ не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: order_not_found
+            message: Заказ с указанным идентификатором не найден
+            request_id: req-demo-45
+    RateLimited:
+      description: Превышен условный лимит запросов; повторите позже
+      headers:
+        Retry-After:
+          description: Число секунд до возможного повтора
+          schema:
+            type: integer
+            example: 30
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: rate_limited
+            message: Превышен лимит запросов
+            request_id: req-demo-46
+    ProviderError:
+      description: Внутренняя ошибка гипотетического поставщика
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: provider_error
+            message: Не удалось обработать запрос
+            request_id: req-demo-47
+  schemas:
+    OfferSearchResponse:
+      type: object
+      required: [offers, searched_at]
+      properties:
+        offers:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlightOffer'
+        searched_at:
+          type: string
+          format: date-time
+    FlightOffer:
+      type: object
+      required: [offer_id, segments, cabin, price, expires_at]
+      properties:
+        offer_id:
+          type: string
+          description: Временный идентификатор предложения; не является заказом
+          example: off-demo-701
+        validating_carrier:
+          type: string
+          description: Код валидирующего перевозчика IATA
+          example: SU
+        segments:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/FlightSegment'
+        cabin:
+          type: string
+          enum: [economy, premium_economy, business, first]
+        price:
+          $ref: '#/components/schemas/Money'
+        baggage:
+          type: object
+          properties:
+            cabin_bags:
+              type: integer
+              minimum: 0
+            checked_bags:
+              type: integer
+              minimum: 0
+        expires_at:
+          type: string
+          format: date-time
+          description: Срок действия предложения
+        refundability:
+          type: string
+          enum: [refundable, partially_refundable, non_refundable]
+        changeable:
+          type: boolean
+    FlightSegment:
+      type: object
+      required: [flight_number, origin, destination, departure_at, arrival_at]
+      properties:
+        flight_number:
+          type: string
+          example: SU 12
+        origin:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: SVO
+        destination:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: LED
+        departure_at:
+          type: string
+          format: date-time
+          description: Локальное время с часовым смещением
+        arrival_at:
+          type: string
+          format: date-time
+          description: Локальное время с часовым смещением
+        duration_minutes:
+          type: integer
+          minimum: 1
+    CreateOrderRequest:
+      type: object
+      required: [booking_id, offer_id, contact, passengers]
+      properties:
+        booking_id:
+          type: integer
+          format: int64
+          description: Идентификатор связанной брони StayFlow
+          example: 3
+        offer_id:
+          type: string
+          description: Идентификатор предложения из поиска
+          example: off-demo-701
+        contact:
+          $ref: '#/components/schemas/Contact'
+        passengers:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Passenger'
+    Contact:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          example: guest@example.invalid
+        phone:
+          type: string
+          maxLength: 32
+          example: '+79990000000'
+    Passenger:
+      type: object
+      required: [type, first_name, last_name, date_of_birth, document]
+      properties:
+        type:
+          type: string
+          enum: [adult, child, infant]
+        first_name:
+          type: string
+          maxLength: 100
+          description: Имя латиницей как в документе
+          example: IVAN
+        last_name:
+          type: string
+          maxLength: 100
+          description: Фамилия латиницей как в документе
+          example: IVANOV
+        date_of_birth:
+          type: string
+          format: date
+        document:
+          $ref: '#/components/schemas/TravelDocument'
+    TravelDocument:
+      type: object
+      required: [type, number, issuing_country]
+      properties:
+        type:
+          type: string
+          enum: [passport, national_id]
+        number:
+          type: string
+          maxLength: 32
+          description: Учебное значение; не передавайте реальные документы в Swagger UI
+          example: '0000000000'
+        issuing_country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          example: RU
+    FlightOrder:
+      type: object
+      required: [order_id, booking_id, status, offer_id, price, created_at]
+      properties:
+        order_id:
+          type: string
+          example: ord-demo-701
+        booking_id:
+          type: integer
+          format: int64
+          example: 3
+        status:
+          type: string
+          enum: [pending, confirmed, ticketed, failed, cancelled]
+        offer_id:
+          type: string
+          example: off-demo-701
+        price:
+          $ref: '#/components/schemas/Money'
+        refund:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: Учебная оценка суммы возврата при отмене
+        created_at:
+          type: string
+          format: date-time
+        ticketing_deadline:
+          type: string
+          format: date-time
+          nullable: true
+        airline_locator:
+          type: string
+          nullable: true
+          description: Код бронирования перевозчика, если уже присвоен
+          example: ABC123
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+        cancelled_at:
+          type: string
+          format: date-time
+          nullable: true
+    Ticket:
+      type: object
+      required: [passenger_index]
+      properties:
+        passenger_index:
+          type: integer
+          minimum: 0
+          description: Индекс пассажира в исходном запросе, начиная с нуля
+        ticket_number:
+          type: string
+          nullable: true
+          description: Учебный пример номера; не соответствует реальному билету
+          example: '5551234567890'
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: number
+          format: decimal
+          minimum: 0
+          example: 12500.00
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: RUB
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: invalid_request
+        message:
+          type: string
+          example: Поле departure_date должно быть датой в формате YYYY-MM-DD
+        request_id:
+          type: string
+          nullable: true
+          example: req-demo-40
+    ValidationError:
+      type: object
+      required: [code, message, fields]
+      properties:
+        code:
+          type: string
+          enum: [passenger_validation_failed]
+        message:
+          type: string
+        fields:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+                example: passengers[0].document.number
+              message:
+                type: string
+                example: Номер документа не прошёл условную проверку
+        request_id:
+          type: string
+          nullable: true

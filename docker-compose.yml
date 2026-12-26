@@ -198,5 +198,22 @@ services:
       <<: *service-healthcheck
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${PORT}/healthz"]
 
+  swagger-ui:
+    image: swaggerapi/swagger-ui:v5.32.0
+    environment:
+      URL: /specs/stayflow.openapi.yaml
+      URLS: >-
+        [
+          {"url": "/specs/stayflow.openapi.yaml", "name": "StayFlow — рабочий API"},
+          {"url": "/specs/payment-provider.openapi.yaml", "name": "Платёжный провайдер (M1)"},
+          {"url": "/specs/flight-provider.openapi.yaml", "name": "Авиабилеты — проект контракта"}
+        ]
+      SUPPORTED_SUBMIT_METHODS: "[]"
+      VALIDATOR_URL: "none"
+    ports:
+      - "127.0.0.1:${SWAGGER_UI_PORT:-8087}:8080"
+    volumes:
+      - ./api:/usr/share/nginx/html/specs:ro
+
 volumes:
   mssql_data:

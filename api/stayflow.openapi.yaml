@@ -1,0 +1,1307 @@
+openapi: 3.0.3
+info:
+  title: StayFlow — публичный API
+  version: 1.0.0
+  description: |
+    Публичный HTTP API StayFlow. Клиент отправляет запросы через `gateway`.
+    Для защищённых операций нужен JWT, полученный при входе или регистрации.
+
+    ### Микросервисы StayFlow
+
+    | Сервис | Что делает |
+    | --- | --- |
+    | `gateway` — API-шлюз | Отдаёт веб-приложение и направляет запросы `/api/...` в нужный сервис. Публикует `/healthz` и список групп API, закрывает доступ к `/internal/...`. |
+    | `identity` — учётные записи | Регистрирует гостей, проверяет логин и пароль, выдаёт JWT и возвращает профиль с ролью текущего пользователя. |
+    | `catalog` — каталог | Хранит города, отели и номера. Представитель отеля управляет номерами и отправляет их на модерацию, модератор одобряет или отклоняет публикацию. |
+    | `bookings` — бронирования | Берёт опубликованные номера из каталога, проверяет доступность на выбранные даты, создаёт временный резерв, подтверждает бронь после оплаты и снимает просроченные резервы. Обрабатывает отмены и собирает сводный отчёт. |
+    | `payments` — платежи | Создаёт платёж по бронированию, обращается к провайдеру, проверяет подпись уведомления и передаёт результат в `bookings`. Хранит исключения и предоставляет оператору ручки для их разбора. |
+    | `support` — поддержка | Принимает обращения гостей, хранит их связь с бронированием и даёт сотрудникам поддержки просматривать обращения и менять их статус. |
+    | `mock-provider` — учебный платёжный провайдер | Принимает запросы от `payments` внутри Docker, хранит тестовые платежи в памяти, имитирует успех или отказ и отправляет подписанный вебхук в `payments`. Его `/provider/payments` не доступен через публичный шлюз. |
+
+    **Пример взаимодействия:** гость ищет номер через `bookings`, который получает
+    варианты из `catalog` и проверяет занятость. После создания резерва `payments`
+    создаёт платёж у `mock-provider`. Успешный платёж в пределах резерва подтверждает
+    бронь, если проверка платежа прошла без исключений.
+
+    Контракт внешнего платёжного модуля M1 и проект сервиса авиабилетов доступны
+    в верхнем списке Swagger UI. Сервис авиабилетов описан только в OpenAPI.
+servers:
+  - url: http://localhost:8080
+    description: Локальный шлюз
+tags:
+  - name: Служебные
+    description: "**`gateway`** — проверка доступности шлюза и список групп публичного API."
+  - name: Авторизация
+    description: "**`identity`** — регистрация гостя, вход с получением JWT и просмотр текущего профиля."
+  - name: Каталог
+    description: "**`catalog`** — города, отели и номера, управление номерами и модерация публикации."
+  - name: Бронирования
+    description: "**`bookings`** — поиск свободных номеров, создание и отмена брони, просмотр бронирований и сводная отчётность."
+  - name: Платежи
+    description: "**`payments`** — создание и просмотр платежей, имитация оплаты и приём подписанных уведомлений от провайдера."
+  - name: Оператор
+    description: "**`payments`** — просмотр и ручной разбор платёжных исключений, например если сумма не совпала или оплата пришла после окончания резерва."
+  - name: Поддержка
+    description: "**`support`** — создание и просмотр обращений гостей, обработка обращений сотрудниками поддержки."
+paths:
+  /healthz:
+    get:
+      tags: [Служебные]
+      summary: Проверка доступности шлюза
+      description: Публичный health-check самого шлюза.
+      operationId: gatewayHealth
+      responses:
+        '200':
+          description: Шлюз работает
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+                service: gateway
+                time: '2026-12-26T12:00:00Z'
+  /api:
+    get:
+      tags: [Служебные]
+      summary: Перечень групп маршрутов
+      operationId: apiIndex
+      responses:
+        '200':
+          description: Доступные группы публичных маршрутов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiIndex'
+  /api/auth/login:
+    post:
+      tags: [Авторизация]
+      summary: Войти
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginCredentials'
+            example: {login: guest1, password: 'secret123'}
+      responses:
+        '200':
+          description: Вход выполнен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Неверный логин или пароль
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/auth/register:
+    post:
+      tags: [Авторизация]
+      summary: Зарегистрировать гостя
+      description: Создаёт учётную запись с ролью guest и сразу возвращает токен.
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterCredentials'
+            example: {login: guest1, password: 'secret123'}
+      responses:
+        '201':
+          description: Учётная запись создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Логин уже занят
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/auth/me:
+    get:
+      tags: [Авторизация]
+      summary: Текущий пользователь
+      operationId: currentUser
+      security: [{BearerAuth: []}]
+      responses:
+        '200':
+          description: Учётная запись
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/cities:
+    get:
+      tags: [Каталог]
+      summary: Список городов
+      operationId: listCities
+      security: []
+      parameters:
+        - name: q
+          in: query
+          description: Необязательная строка поиска по названию города
+          schema: {type: string}
+      responses:
+        '200':
+          description: Найденные города
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CityList'
+        '401':
+          description: Передан недействительный Bearer-токен
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  /api/hotels:
+    get:
+      tags: [Каталог]
+      summary: Список гостиниц
+      operationId: listHotels
+      security: []
+      parameters:
+        - name: city
+          in: query
+          schema: {type: string}
+      responses:
+        '200':
+          description: Гостиницы (при наличии city — фильтр по городу)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HotelList'
+        '401':
+          description: Передан недействительный Bearer-токен
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  /api/hotels/{hotelID}:
+    get:
+      tags: [Каталог]
+      summary: Карточка гостиницы с опубликованными номерами
+      operationId: getHotel
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/HotelID'
+      responses:
+        '200':
+          description: Гостиница и список опубликованных номеров
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HotelWithRooms'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '401':
+          description: Передан недействительный Bearer-токен
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  /api/rooms:
+    get:
+      tags: [Каталог]
+      summary: Список управляемых номеров
+      description: Представитель гостиницы видит только свои номера.
+      operationId: listRooms
+      security: [{BearerAuth: []}]
+      x-roles: [hotel_representative, moderator, booking_operator, operations_manager]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, pending, published, rejected, archived]
+        - name: hotel_id
+          in: query
+          schema: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Список номеров
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RoomList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /api/rooms/{roomID}:
+    get:
+      tags: [Каталог]
+      summary: Карточка номера
+      description: |
+        Опубликованная карточка доступна публично. Для неопубликованной
+        карточки требуются права владельца (представителя гостиницы), модератора,
+        оператора бронирования или менеджера операций.
+      operationId: getRoom
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RoomID'
+      responses:
+        '200':
+          description: Номер
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Room'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401':
+          description: Передан недействительный Bearer-токен
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [Каталог]
+      summary: Изменить номер
+      operationId: updateRoom
+      security: [{BearerAuth: []}]
+      x-roles: [hotel_representative]
+      parameters:
+        - $ref: '#/components/parameters/RoomID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UpdateRoom'}
+            example: {nightly_rate: 9200, capacity: 3}
+      responses:
+        '200':
+          description: Обновлённая карточка
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Room'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      tags: [Каталог]
+      summary: Удалить черновик номера
+      description: Удаляется только свой черновик, не используемый бронированиями.
+      operationId: deleteRoom
+      security: [{BearerAuth: []}]
+      x-roles: [hotel_representative]
+      parameters:
+        - $ref: '#/components/parameters/RoomID'
+      responses:
+        '204': {description: Черновик удалён}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: Номер не является удаляемым черновиком или используется в бронированиях
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+        '502':
+          description: Не удалось проверить использование номера
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  /api/hotels/{hotelID}/rooms:
+    post:
+      tags: [Каталог]
+      summary: Создать черновик номера
+      operationId: createRoom
+      security: [{BearerAuth: []}]
+      x-roles: [hotel_representative]
+      parameters:
+        - $ref: '#/components/parameters/HotelID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateRoom'}
+            example: {room_number: '101', capacity: 2, nightly_rate: 8500}
+      responses:
+        '201':
+          description: Номер создан
+          headers:
+            Location:
+              schema: {type: string}
+              description: Путь созданного номера
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Room'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/rooms/{roomID}/submit:
+    post:
+      tags: [Каталог]
+      summary: Отправить номер на модерацию
+      operationId: submitRoom
+      security: [{BearerAuth: []}]
+      x-roles: [hotel_representative]
+      parameters:
+        - $ref: '#/components/parameters/RoomID'
+      responses:
+        '200':
+          description: Номер отправлен на модерацию
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Room'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/rooms/{roomID}/approve:
+    post:
+      tags: [Каталог]
+      summary: Одобрить номер
+      operationId: approveRoom
+      security: [{BearerAuth: []}]
+      x-roles: [moderator]
+      parameters:
+        - $ref: '#/components/parameters/RoomID'
+      responses:
+        '200':
+          description: Номер опубликован
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Room'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/rooms/{roomID}/reject:
+    post:
+      tags: [Каталог]
+      summary: Отклонить номер
+      operationId: rejectRoom
+      security: [{BearerAuth: []}]
+      x-roles: [moderator]
+      parameters:
+        - $ref: '#/components/parameters/RoomID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: {type: string, minLength: 1, maxLength: 500}
+            example: {reason: 'Уточните описание номера'}
+      responses:
+        '200':
+          description: Номер отклонён
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Room'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/search:
+    get:
+      tags: [Бронирования]
+      summary: Поиск доступных номеров
+      description: Даты задаются в формате YYYY-MM-DD; результат учитывает занятость.
+      operationId: searchRooms
+      security: []
+      parameters:
+        - name: city
+          in: query
+          required: true
+          schema: {type: string, minLength: 1}
+        - name: check_in
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: check_out
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: guests
+          in: query
+          required: true
+          schema: {type: integer, minimum: 1, maximum: 100}
+      responses:
+        '200':
+          description: Подходящие доступные номера
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchResponse'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401':
+          description: Передан недействительный Bearer-токен
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+        '502':
+          description: Каталог временно недоступен
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  /api/bookings:
+    get:
+      tags: [Бронирования]
+      summary: Список бронирований
+      description: Гость получает только собственные бронирования.
+      operationId: listBookings
+      security: [{BearerAuth: []}]
+      x-roles: [guest, booking_operator, support, operations_manager]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending_payment, confirmed, cancelled, expired, completed]
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Бронирования
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BookingList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      tags: [Бронирования]
+      summary: Создать бронирование
+      description: Создаёт бронирование со временем удержания до оплаты.
+      operationId: createBooking
+      security: [{BearerAuth: []}]
+      x-roles: [guest]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateBooking'}
+            example: {room_id: 12, check_in: '2027-02-03', check_out: '2027-02-05', guest_count: 2}
+      responses:
+        '201':
+          description: Бронирование создано
+          headers:
+            Location:
+              schema: {type: string}
+              description: Путь созданного бронирования
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Booking'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '502':
+          description: Каталог временно недоступен
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  /api/bookings/{bookingID}:
+    get:
+      tags: [Бронирования]
+      summary: Получить бронирование
+      description: Гость может просматривать только собственное бронирование.
+      operationId: getBooking
+      security: [{BearerAuth: []}]
+      x-roles: [guest, booking_operator, support, operations_manager]
+      parameters:
+        - $ref: '#/components/parameters/BookingID'
+      responses:
+        '200':
+          description: Бронирование
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Booking'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/bookings/{bookingID}/cancel:
+    post:
+      tags: [Бронирования]
+      summary: Отменить бронирование
+      operationId: cancelBooking
+      security: [{BearerAuth: []}]
+      x-roles: [support, booking_operator]
+      parameters:
+        - $ref: '#/components/parameters/BookingID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: {type: string, minLength: 1, maxLength: 300}
+            example: {reason: 'Отмена по запросу гостя'}
+      responses:
+        '200':
+          description: Обновлённое бронирование
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Booking'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/reports/summary:
+    get:
+      tags: [Бронирования]
+      summary: Сводный отчёт
+      description: Статистика по гостиницам, обращениям и платежам за период.
+      operationId: summaryReport
+      security: [{BearerAuth: []}]
+      x-roles: [operations_manager]
+      parameters:
+        - name: days
+          in: query
+          description: Период в днях (по умолчанию 30)
+          schema: {type: integer, minimum: 1, maximum: 365, default: 30}
+      responses:
+        '200':
+          description: Сводный отчёт; недоступность статистики отдельных сервисов отражается в warnings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SummaryReport'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '502':
+          description: Не удалось получить каталог гостиниц
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  /api/payments:
+    post:
+      tags: [Платежи]
+      summary: Инициировать платёж
+      operationId: createPayment
+      security: [{BearerAuth: []}]
+      x-roles: [guest]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [booking_id]
+              properties:
+                booking_id: {type: integer, minimum: 1}
+            example: {booking_id: 42}
+      responses:
+        '201':
+          description: Платёж создан
+          headers:
+            Location:
+              schema: {type: string}
+              description: Путь созданного платежа (только при создании)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payment'}
+        '200':
+          description: Возвращён уже созданный платёж
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payment'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '502':
+          description: Сервис бронирований временно недоступен
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+    get:
+      tags: [Платежи]
+      summary: Список платежей бронирования
+      operationId: listPayments
+      security: [{BearerAuth: []}]
+      x-roles: [guest, booking_operator, support, operations_manager]
+      parameters:
+        - name: booking_id
+          in: query
+          required: true
+          schema: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Платежи заданного бронирования
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '502':
+          description: Сервис бронирований временно недоступен
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  /api/payments/{paymentID}:
+    get:
+      tags: [Платежи]
+      summary: Получить платёж
+      description: Гость может просматривать платёж только своего бронирования.
+      operationId: getPayment
+      security: [{BearerAuth: []}]
+      x-roles: [guest, booking_operator, support, operations_manager]
+      parameters:
+        - $ref: '#/components/parameters/PaymentID'
+      responses:
+        '200':
+          description: Платёж
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payment'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '502':
+          description: Сервис бронирований временно недоступен
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  /api/payments/{paymentID}/simulate:
+    post:
+      tags: [Платежи]
+      summary: Смоделировать результат платежа
+      description: Тестовая операция; гость может моделировать только свой платёж.
+      operationId: simulatePayment
+      security: [{BearerAuth: []}]
+      x-roles: [guest]
+      parameters:
+        - $ref: '#/components/parameters/PaymentID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [outcome]
+              properties:
+                outcome: {type: string, enum: [succeeded, failed]}
+                amount: {type: number, minimum: 0, exclusiveMinimum: true}
+                currency: {type: string, minLength: 3, maxLength: 3}
+            example: {outcome: succeeded}
+      responses:
+        '200':
+          description: Обновлённый платёж
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payment'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/operator/exceptions:
+    get:
+      tags: [Оператор]
+      summary: Очередь платёжных исключений
+      operationId: listPaymentExceptions
+      security: [{BearerAuth: []}]
+      x-roles: [booking_operator, operations_manager]
+      responses:
+        '200':
+          description: Исключения и платежи, требующие внимания
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ExceptionList'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '502':
+          description: Сервис бронирований временно недоступен
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  /api/operator/exceptions/{paymentID}/resolve:
+    post:
+      tags: [Оператор]
+      summary: Разрешить платёжное исключение
+      operationId: resolvePaymentException
+      security: [{BearerAuth: []}]
+      x-roles: [booking_operator]
+      parameters:
+        - $ref: '#/components/parameters/PaymentID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution]
+              properties:
+                resolution: {type: string, enum: [close, refund]}
+                note: {type: string, maxLength: 500}
+            example: {resolution: close, note: 'Проверено оператором'}
+      responses:
+        '200':
+          description: Платёж после разрешения исключения
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payment'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/tickets:
+    post:
+      tags: [Поддержка]
+      summary: Создать обращение по бронированию
+      description: Гость может создать обращение только по своему бронированию.
+      operationId: createTicket
+      security: [{BearerAuth: []}]
+      x-roles: [guest]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateTicket'}
+            example: {booking_id: 42, subject: 'Вопрос о заезде', message: 'Можно заселиться раньше?'}
+      responses:
+        '201':
+          description: Обращение создано
+          headers:
+            Location:
+              schema: {type: string}
+              description: Путь созданного обращения
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Ticket'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '502':
+          description: Сервис бронирований временно недоступен
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+    get:
+      tags: [Поддержка]
+      summary: Список обращений
+      description: Гость получает только собственные обращения.
+      operationId: listTickets
+      security: [{BearerAuth: []}]
+      x-roles: [guest, support, operations_manager]
+      parameters:
+        - name: status
+          in: query
+          schema: {type: string, enum: [open, in_progress, resolved, rejected]}
+        - name: booking_id
+          in: query
+          schema: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Обращения
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TicketList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /api/tickets/{ticketID}:
+    get:
+      tags: [Поддержка]
+      summary: Получить обращение
+      description: Гость может просматривать только собственное обращение.
+      operationId: getTicket
+      security: [{BearerAuth: []}]
+      x-roles: [guest, support, operations_manager]
+      parameters:
+        - $ref: '#/components/parameters/TicketID'
+      responses:
+        '200':
+          description: Обращение
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Ticket'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [Поддержка]
+      summary: Изменить статус обращения
+      operationId: updateTicket
+      security: [{BearerAuth: []}]
+      x-roles: [support]
+      parameters:
+        - $ref: '#/components/parameters/TicketID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {type: string, enum: [in_progress, resolved, rejected]}
+                resolution_note: {type: string, maxLength: 1000}
+            example: {status: resolved, resolution_note: 'Вопрос решён'}
+      responses:
+        '200':
+          description: Обновлённое обращение
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Ticket'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/webhooks/payments:
+    post:
+      tags: [Платежи]
+      summary: Принять уведомление платёжного провайдера
+      description: |
+        Принимает подписанное тело запроса; JWT не используется.
+        X-Provider-Signature — hex HMAC-SHA256 исходных байтов тела
+        с PAYMENT_WEBHOOK_SECRET. Схема тела соответствует обработчику
+        провайдера, см. WebhookEvent.
+      operationId: paymentWebhook
+      security: []
+      parameters:
+        - name: X-Provider-Signature
+          in: header
+          required: true
+          schema: {type: string}
+          description: Подпись тела вебхука (проверяется сервисом платежей)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WebhookEvent'}
+            example:
+              event_id: evt-123
+              type: payment.succeeded
+              provider_ref: prov-123
+              status: succeeded
+              amount: 8500
+              currency: RUB
+              occurred_at: '2026-12-26T12:00:00Z'
+      responses:
+        '200':
+          description: Событие принято
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string, example: ok}
+                  result: {}
+        '400':
+          description: Некорректное тело, подпись или событие
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+        '502':
+          description: Сервис платежей временно недоступен
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Токен access_token из /api/auth/login или /api/auth/register.
+  parameters:
+    HotelID:
+      name: hotelID
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+    RoomID:
+      name: roomID
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+    BookingID:
+      name: bookingID
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+    PaymentID:
+      name: paymentID
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+    TicketID:
+      name: ticketID
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+  responses:
+    BadRequest:
+      description: Некорректный JSON или ошибка валидации
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+    Unauthorized:
+      description: Отсутствует или недействителен токен
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+    Forbidden:
+      description: Недостаточно прав или запрещён доступ к чужим данным
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+    NotFound:
+      description: Объект не найден
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+    Conflict:
+      description: Конфликт состояния объекта
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  schemas:
+    Health:
+      type: object
+      required: [status, service, time]
+      properties:
+        status: {type: string, example: ok}
+        service: {type: string, example: gateway}
+        time: {type: string, format: date-time}
+    ApiIndex:
+      type: object
+      properties:
+        service: {type: string, example: stayflow-api-gateway}
+        status: {type: string, example: ok}
+        routes:
+          type: object
+          additionalProperties: {type: string}
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: {type: string, example: validation_error}
+            message: {type: string, example: Некорректные данные запроса.}
+    LoginCredentials:
+      type: object
+      required: [login, password]
+      properties:
+        login:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Нормализуется в нижний регистр; пустое значение запрещено.
+        password:
+          type: string
+          minLength: 1
+          maxLength: 200
+    RegisterCredentials:
+      type: object
+      required: [login, password]
+      properties:
+        login:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: '^[a-zA-Z0-9][a-zA-Z0-9_.-]{2,31}$'
+          description: При регистрации нормализуется в нижний регистр.
+        password:
+          type: string
+          minLength: 6
+          maxLength: 72
+    AuthResponse:
+      type: object
+      required: [access_token, token_type, expires_in, expires_at, user]
+      properties:
+        access_token: {type: string}
+        token_type: {type: string, example: Bearer}
+        expires_in: {type: integer, description: Срок действия токена в секундах}
+        expires_at: {type: string, format: date-time}
+        user: {$ref: '#/components/schemas/User'}
+    User:
+      type: object
+      required: [user_id, login, display_name, role_code, created_at]
+      properties:
+        user_id: {type: integer}
+        login: {type: string}
+        display_name: {type: string}
+        role_code:
+          type: string
+          enum: [guest, hotel_representative, moderator, booking_operator, support, operations_manager]
+        created_at: {type: string, format: date-time}
+    City:
+      type: object
+      properties:
+        city_id: {type: integer}
+        name: {type: string}
+        region: {type: string}
+    CityList:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/City'}}
+        total: {type: integer}
+    Hotel:
+      type: object
+      properties:
+        hotel_id: {type: integer}
+        name: {type: string}
+        city: {type: string}
+        address: {type: string}
+        created_at: {type: string, format: date-time}
+    HotelList:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Hotel'}}
+        total: {type: integer}
+    HotelWithRooms:
+      allOf:
+        - {$ref: '#/components/schemas/Hotel'}
+        - type: object
+          properties:
+            rooms: {type: array, items: {$ref: '#/components/schemas/Room'}}
+    Room:
+      type: object
+      properties:
+        room_id: {type: integer}
+        hotel_id: {type: integer}
+        hotel_name: {type: string}
+        city: {type: string}
+        address: {type: string}
+        room_number: {type: string}
+        capacity: {type: integer}
+        nightly_rate: {type: number, format: double}
+        status: {type: string, enum: [draft, pending, published, rejected, archived]}
+        rejection_reason: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    RoomList:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Room'}}
+        total: {type: integer}
+    CreateRoom:
+      type: object
+      required: [room_number, capacity, nightly_rate]
+      properties:
+        room_number: {type: string, minLength: 1, maxLength: 20}
+        capacity: {type: integer, minimum: 1, maximum: 100}
+        nightly_rate: {type: number, minimum: 0, exclusiveMinimum: true, maximum: 1000000}
+    UpdateRoom:
+      type: object
+      minProperties: 1
+      properties:
+        room_number: {type: string, minLength: 1, maxLength: 20}
+        capacity: {type: integer, minimum: 1, maximum: 100}
+        nightly_rate: {type: number, minimum: 0, exclusiveMinimum: true, maximum: 1000000}
+    SearchItem:
+      type: object
+      properties:
+        room_id: {type: integer}
+        hotel_id: {type: integer}
+        hotel_name: {type: string}
+        city: {type: string}
+        address: {type: string}
+        room_number: {type: string}
+        capacity: {type: integer}
+        nightly_rate: {type: number}
+        nights: {type: integer}
+        total_amount: {type: number}
+        currency: {type: string, example: RUB}
+    SearchResponse:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/SearchItem'}}
+        total: {type: integer}
+        query:
+          type: object
+          properties:
+            city: {type: string}
+            check_in: {type: string, format: date}
+            check_out: {type: string, format: date}
+            guests: {type: integer}
+            nights: {type: integer}
+    CreateBooking:
+      type: object
+      required: [room_id, check_in, check_out, guest_count]
+      properties:
+        room_id: {type: integer, minimum: 1}
+        check_in: {type: string, format: date}
+        check_out: {type: string, format: date}
+        guest_count: {type: integer, minimum: 1, maximum: 100}
+    Booking:
+      type: object
+      properties:
+        booking_id: {type: integer}
+        guest_user_id: {type: integer}
+        room_id: {type: integer}
+        hotel_id: {type: integer}
+        hotel_name: {type: string}
+        room_number: {type: string}
+        check_in: {type: string, format: date}
+        check_out: {type: string, format: date}
+        nights: {type: integer}
+        guest_count: {type: integer}
+        nightly_rate: {type: number}
+        total_amount: {type: number}
+        currency: {type: string}
+        status: {type: string, enum: [pending_payment, confirmed, cancelled, expired, completed]}
+        created_at: {type: string, format: date-time}
+        hold_until: {type: string, format: date-time}
+        hold_active: {type: boolean}
+        updated_at: {type: string, format: date-time}
+        cancelled_at: {type: string, format: date-time, nullable: true}
+        cancellation_reason: {type: string, nullable: true}
+        confirmed_payment_id: {type: integer, nullable: true}
+    BookingList:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Booking'}}
+        total: {type: integer}
+    HotelMetric:
+      type: object
+      properties:
+        hotel_id: {type: integer}
+        hotel_name: {type: string}
+        bookings_total: {type: integer}
+        confirmed_count: {type: integer}
+        cancelled_count: {type: integer}
+        confirmed_booking_value: {type: number}
+        active_holds: {type: integer}
+    SummaryReport:
+      type: object
+      properties:
+        period_days: {type: integer}
+        generated_at: {type: string, format: date-time}
+        hotels: {type: array, items: {$ref: '#/components/schemas/HotelMetric'}}
+        support:
+          allOf: [{$ref: '#/components/schemas/SupportStats'}]
+          nullable: true
+          description: Статистика обращений; null при недоступности сервиса
+        payments:
+          allOf: [{$ref: '#/components/schemas/PaymentStats'}]
+          nullable: true
+          description: Статистика платежей; null при недоступности сервиса
+        warnings: {type: array, items: {type: string}}
+    SupportStats:
+      type: object
+      properties:
+        period_days: {type: integer}
+        total_tickets: {type: integer}
+        open_tickets: {type: integer}
+        in_progress_tickets: {type: integer}
+        resolved_tickets: {type: integer}
+        rejected_tickets: {type: integer}
+    PaymentStats:
+      type: object
+      properties:
+        period_days: {type: integer}
+        succeeded_count: {type: integer}
+        succeeded_amount: {type: number}
+        failed_count: {type: integer}
+        refunded_count: {type: integer}
+        pending_count: {type: integer}
+        unresolved_exceptions: {type: integer}
+    Payment:
+      type: object
+      properties:
+        payment_id: {type: integer}
+        booking_id: {type: integer}
+        provider_ref: {type: string}
+        amount: {type: number}
+        currency: {type: string}
+        status: {type: string, enum: [pending, succeeded, failed, refunded]}
+        failure_code: {type: string, nullable: true}
+        failure_message: {type: string, nullable: true}
+        exception_code: {type: string, nullable: true}
+        exception_message: {type: string, nullable: true}
+        exception_resolved_at: {type: string, format: date-time, nullable: true}
+        resolution_note: {type: string, nullable: true}
+        resolved_by_user_id: {type: integer, nullable: true}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    PaymentList:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Payment'}}
+        total: {type: integer}
+    ExceptionItem:
+      type: object
+      properties:
+        payment_id: {type: integer}
+        booking_id: {type: integer}
+        booking_status: {type: string}
+        total_amount: {type: number}
+        hold_until: {type: string, format: date-time, nullable: true}
+        provider_ref: {type: string}
+        payment_status: {type: string}
+        payment_amount: {type: number}
+        currency: {type: string}
+        failure_code: {type: string, nullable: true}
+        exception_code: {type: string, nullable: true}
+        exception_message: {type: string, nullable: true}
+        issue: {type: string}
+        payment_created_at: {type: string, format: date-time}
+    ExceptionList:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ExceptionItem'}}
+        total: {type: integer}
+    CreateTicket:
+      type: object
+      required: [booking_id, subject]
+      properties:
+        booking_id: {type: integer, minimum: 1}
+        subject: {type: string, minLength: 1, maxLength: 250}
+        message: {type: string, maxLength: 2000}
+    Ticket:
+      type: object
+      properties:
+        ticket_id: {type: integer}
+        booking_id: {type: integer}
+        guest_user_id: {type: integer}
+        assigned_user_id: {type: integer, nullable: true}
+        subject: {type: string}
+        message: {type: string, nullable: true}
+        status: {type: string, enum: [open, in_progress, resolved, rejected]}
+        resolution_note: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        resolved_at: {type: string, format: date-time, nullable: true}
+    TicketList:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Ticket'}}
+        total: {type: integer}
+    WebhookEvent:
+      type: object
+      required: [event_id, type, provider_ref, status, amount, currency, occurred_at]
+      properties:
+        event_id: {type: string}
+        type: {type: string}
+        provider_ref: {type: string}
+        status: {type: string}
+        amount: {type: number}
+        currency: {type: string}
+        occurred_at: {type: string}

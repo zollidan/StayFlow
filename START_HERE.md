@@ -2,7 +2,7 @@
 
 **StayFlow** — учебная full-stack платформа онлайн-бронирования гостиничных номеров: микросервисы на Go, SQL Server 2022 и веб-клиент на React + TypeScript + Vite. В проекте уже есть демо-данные: 7 пользователей, 112 городов России, 115 отелей, 344 номера, бронирования, платежи и обращение в поддержку.
 
-Этот файл — краткая инструкция для запуска и передачи проекта. Подробности по архитектуре и API — в `README.md` и `docs/API.md`.
+Этот файл — краткая инструкция для запуска и передачи проекта. Обзор проекта — в `README.md`, контракты API — в `api/` и Swagger UI.
 
 ---
 
@@ -12,8 +12,8 @@
 |---|---|
 | **Docker Desktop** (Windows/macOS) или **Docker Engine + Compose v2** (Linux) | Единственное обязательное требование для запуска всего проекта |
 | 4 ГБ свободной оперативной памяти для Docker | SQL Server 2022 + 7 Go-сервисов + Gateway |
-| Свободные порты **8080** и **1433** на хосте | 8080 — вход в веб-приложение и API, 1433 — SQL Server |
-| Интернет при первой сборке | Docker скачает образы (`golang`, `node`, `alpine`, SQL Server) и npm-пакеты для React |
+| Свободные порты **8080**, **8087** и **1433** на хосте | 8080 — веб-приложение и API, 8087 — Swagger UI, 1433 — SQL Server |
+| Интернет при первой сборке | Docker скачает образы Go, Node.js, Alpine, SQL Server и Swagger UI, а также npm-пакеты для React |
 | **Node.js не нужен** для запуска через Docker | React собирается внутри Docker стадией Node |
 | **Go не нужен** для запуска через Docker | Go-сервисы собираются внутри Docker |
 | Go 1.27+ и Node.js 20+/22 — опционально | Только если будете запускать тесты/разработку вне Docker |
@@ -42,7 +42,7 @@ docker compose up -d --build --wait
 docker compose ps
 ```
 
-Должны быть `Up ... (healthy)` все 8 сервисов: `gateway`, `identity`, `catalog`, `bookings`, `payments`, `support`, `mock-provider`, `sqlserver`.
+Должны быть `Up ... (healthy)` сервисы `gateway`, `identity`, `catalog`, `bookings`, `payments`, `support`, `mock-provider`, `sqlserver`. Контейнер `swagger-ui` отображается как `Up`.
 
 Проверка API:
 
@@ -272,7 +272,7 @@ docker compose ps
 ## 13. Полезные ссылки
 
 - Приложение: http://localhost:8080
-- Swagger/OpenAPI нет — подробный справочник API: `docs/API.md`
+- Swagger UI: http://localhost:8087 — рабочие ручки StayFlow, контракт платёжного провайдера и теоретическая интеграция с сервисом авиабилетов. Для показа только документации: `docker compose up -d swagger-ui`.
 - Описание архитектуры, сервисов и ограничений: `README.md`
 - Проверка API: `go run ./tests/e2e` (при запущенном стеке и установленном Go 1.27+)
 

@@ -16,11 +16,27 @@
 |---|---|
 | `diagrams/` | Диаграммы draw.io (+ PNG/SVG для отчётов): `01_role_model`, `02_IDEF0_StayFlow` (6 страниц), `03_infological_model`, `04_deployment`, `05_class_diagram` (2 страницы), `06_modular_architecture` (2 страницы), `07_modified_er_integration`, `08_integration_scheme` |
 | `sql/` | `01_PL_26_4_schema.sql`, `02_PL_26_4_seed.sql`, `03_PL_26_4_queries.sql`, `04_integration.sql`, `05_agent_job.sql` (опционально), `06_sync_demo.sql` |
-| `api/` | `payment-provider.openapi.yaml` — контракт внешнего платёжного модуля M1 (OpenAPI 3.0.3) |
+| `api/` | OpenAPI 3.0.3: рабочий API StayFlow, контракт платёжного модуля M1 и проект контракта сервиса авиабилетов |
 | `scripts/` | `Invoke-StayFlowSync.ps1` — внешний планировщик вызова `integration.usp_SyncAll` |
 | `docs/` | Отчёты по ГОСТ: `Отчет_Задание_1.docx` (14 с.), `Отчет_Задание_2.docx` (13 с.), `Отчет_Задание_3.docx` (10 с.) (+ исходные HTML) |
 | `results/` | Логи выполнения на сервере 93.180.33.27: `remote_01_schema.txt`, `remote_02_seed.txt`, `remote_03_queries.txt`, `remote_04_integration.txt`, `remote_06_sync_demo.txt`, `remote_final_check.txt`, `remote_full_run.txt` |
 | `tools/` | Генераторы диаграмм (PowerShell + DiagramLib) и конвертер отчётов HTML→DOCX; не обязательны для сдачи, нужны для пересборки |
+
+## Swagger UI для демонстрации
+
+```bash
+docker compose up -d swagger-ui
+```
+
+Откройте [http://localhost:8087](http://localhost:8087). В верхнем списке можно
+переключаться между ручками StayFlow, контрактом платёжного провайдера и
+проектом контракта авиабилетов. В разделе **StayFlow — рабочий API** описаны
+все семь сервисов, их взаимодействие и принадлежность групп ручек.
+Для демонстрации документации достаточно контейнера Swagger UI;
+выполнение запросов через него отключено.
+
+[Контракт авиабилетов](api/flight-provider.openapi.yaml) описывает предполагаемые
+вызовы от StayFlow к внешнему сервису. Интеграция существует только в OpenAPI.
 
 ## Порядок выполнения на PL_26_4 (проверен, без ошибок)
 
